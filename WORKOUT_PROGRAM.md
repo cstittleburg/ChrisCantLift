@@ -1,6 +1,8 @@
 # ChrisCantLift — Weekly Workout Program
 
-Source of truth: `src/data/workoutProgram.js` (exercises) and `src/utils/progression.js` + `src/context/WorkoutContext.jsx` (progression). If you edit the program in the app/code, this file will go stale.
+> **Context for Claude:** This is my current lifting program, exported from my workout-tracking app (ChrisCantLift). The exercise list, pairings and rep ranges are exactly what the app has. The progression section describes the rule the app actually applies, not an ideal rule. I'm not a coder, so explain your reasoning, tell me honestly if something in the program looks off, and say so when you aren't certain.
+>
+> Snapshot taken 2026-12-07; it will go stale if I change the program in the app.
 
 **Week order (starts Friday):** FRI → SAT → SUN → MON → TUE → WED → THU
 
