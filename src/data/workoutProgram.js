@@ -1,232 +1,256 @@
-// Weekly plan: each workout belongs to a weekday (`weekday`, 0 = Sunday)
-// The week starts on Friday: FRI -> SAT -> SUN -> MON -> TUE -> WED -> THU
-// Exercise IDs end in their day (e.g. rdl-fri) so each day remembers its own weights
-// Swapped-out exercises move to RETIRED_EXERCISES (bottom of file) so past workouts keep their names
+// Weekly plan, Dec 2026 ("Revised Training Week"). Monday start:
+// MON Lower A -> TUE Upper A -> WED Short 1 -> THU Lower B -> FRI Upper B -> SAT Short 2 -> SUN Short 3.
+//
+// Workout IDs (LOWER_A, ...) are new, so sessions saved under the old day codes (FRI, MON, ...)
+// keep their own names and counts in History and Progress.
+//
+// Exercise IDs: a lift that carried over unchanged keeps its OLD ID (e.g. 'incline-bb-bench-sat'
+// now lives on Tuesday). Weights, PRs and history are keyed by ID, so they carry straight over.
+// The day at the end of an old ID is just where it started. New and changed lifts get new IDs
+// ending in their current day. Swapped-out exercises move to RETIRED_EXERCISES so past sets keep names.
+//
+// Exercise fields:
+//   sets, repsMin, repsTarget   rep scheme; repsMin is the floor, repsTarget the top of the range
+//   note                        short label shown with the rep scheme ("each leg")
+//   cue                         one coaching cue shown on the card
+//   increment                   lb added when progression says go up (bar/DB 5, cable/landmine 2.5)
+//   progression                 'standard' | 'strict' | 'none' (see src/utils/progression.js)
+//   kneeLoad                    a failed knee check holds back this lift's increase
+//   optional                    skippable; doesn't count against finishing the session
 
-export const PROGRAM_SEQUENCE = ['FRI', 'SAT', 'SUN', 'MON', 'TUE', 'WED', 'THU'];
+export const PROGRAM_SEQUENCE = ['LOWER_A', 'UPPER_A', 'SHORT_1', 'LOWER_B', 'UPPER_B', 'SHORT_2', 'SHORT_3'];
 
 // Exercise types
 export const EXERCISE_TYPE = {
   WEIGHTED: 'weighted',               // logs weight + reps + RIR
   WEIGHTED_NO_RIR: 'weighted_no_rir', // logs weight + reps, no RIR
+  WEIGHTED_TIMED: 'weighted_timed',   // logs weight + seconds (holds)
   BODYWEIGHT: 'bodyweight',           // logs done/not done
   TIMED: 'timed',                     // logs duration
   REPS_ONLY: 'reps_only',             // logs reps only (no weight)
 };
 
+const W = EXERCISE_TYPE.WEIGHTED;
+const R = EXERCISE_TYPE.REPS_ONLY;
+const T = EXERCISE_TYPE.TIMED;
+
+// Plain weighted lift with the standard progression rule
+const lift = (id, name, sets, repsMin, repsTarget, extra = {}) => ({
+  id, name, sets, repsMin, repsTarget, type: W, increment: 5, progression: 'standard', ...extra,
+});
+const repsOnly = (id, name, sets, repsMin, repsTarget, extra = {}) => ({
+  id, name, sets, repsMin, repsTarget, type: R, ...extra,
+});
+const pair = (letter, exercises) => ({ id: `ss-${letter.toLowerCase()}`, label: `Pair ${letter}`, restSeconds: 90, exercises });
+
+const bikeStart = (day) => ({ id: `bike-start-${day}`, name: 'Bike, 5 min easy', note: "This is the warm-up. Once you're pedaling, the session has started." });
+const warmUpSets = (day) => ({ id: `warmup-sets-${day}`, name: 'Warm-up sets', note: '2–3 lighter sets of A1 before its first working set' });
+const bikeFinish = (day) => [{ id: `bike-finish-${day}`, name: 'Bike', type: T, note: '10 min easy' }];
+
 export const WORKOUT_PROGRAM = {
-  FRI: {
-    id: 'FRI',
-    name: 'Fri — Lower (Heavy)',
-    weekday: 5,
-    type: 'lower',
-    focus: 'heavy',
-    supersets: [
-      {
-        id: 'ss-a',
-        label: 'Superset A',
-        exercises: [
-          { id: 'rdl-fri', name: 'RDL', sets: 3, repsTarget: 6, repsMin: 4, type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'standing-plate-twist-fri', name: 'Standing Plate Twist', sets: 3, repsTarget: 8, note: 'each side', type: EXERCISE_TYPE.WEIGHTED },
-        ],
-      },
-      {
-        id: 'ss-b',
-        label: 'Superset B',
-        exercises: [
-          { id: 'step-up-fri', name: 'Step-Ups', sets: 3, repsTarget: 8, repsMin: 6, note: 'each leg', type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'lying-leg-raise-fri', name: 'Lying Leg Raises', sets: 3, repsTarget: 8, repsMin: 6, type: EXERCISE_TYPE.REPS_ONLY },
-        ],
-      },
-      {
-        id: 'ss-c',
-        label: 'Superset C',
-        exercises: [
-          { id: 'hip-thrust-fri', name: 'Hip Thrust', sets: 3, repsTarget: 10, repsMin: 8, type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'side-lying-abduction-fri', name: 'Side-Lying Abduction', sets: 3, repsTarget: 15, repsMin: 12, note: 'each side', type: EXERCISE_TYPE.WEIGHTED },
-        ],
-      },
-    ],
-    finisher: [
-      { id: 'fri-bag', name: 'Heavy Bag', type: EXERCISE_TYPE.TIMED, note: '10 min' },
-      { id: 'fri-work-ride', name: 'Work Ride (Bike)', type: EXERCISE_TYPE.TIMED, note: '30 min easy, while working' },
-    ],
-  },
-
-  SAT: {
-    id: 'SAT',
-    name: 'Sat — Upper (Heavy)',
-    weekday: 6,
-    type: 'upper',
-    focus: 'heavy',
-    supersets: [
-      {
-        id: 'ss-a',
-        label: 'Superset A',
-        exercises: [
-          { id: 'incline-bb-bench-sat', name: 'Incline Barbell Bench', sets: 3, repsTarget: 6, repsMin: 4, type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'pullup-sat', name: 'Pull-Ups', sets: 3, repsTarget: 6, repsMin: 4, type: EXERCISE_TYPE.REPS_ONLY },
-        ],
-      },
-      {
-        id: 'ss-b',
-        label: 'Superset B',
-        exercises: [
-          { id: 'meadows-row-sat', name: 'Meadows Row', sets: 3, repsTarget: 8, repsMin: 6, note: 'each arm', type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'assisted-dips-sat', name: 'Assisted Dips', sets: 3, repsTarget: 8, repsMin: 6, type: EXERCISE_TYPE.REPS_ONLY },
-        ],
-      },
-      {
-        id: 'ss-c',
-        label: 'Superset C',
-        exercises: [
-          { id: 'incline-db-curl-sat', name: 'Incline DB Curl', sets: 3, repsTarget: 10, repsMin: 8, type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'incline-db-flye-sat', name: 'Incline DB Flye', sets: 3, repsTarget: 10, repsMin: 8, type: EXERCISE_TYPE.WEIGHTED },
-        ],
-      },
-    ],
-    finisher: [
-      { id: 'sat-bike', name: 'Bike', type: EXERCISE_TYPE.TIMED, note: '10 min' },
-    ],
-  },
-
-  SUN: {
-    id: 'SUN',
-    name: 'Sun — Lower (More Reps)',
-    weekday: 0,
-    type: 'lower',
-    focus: 'reps',
-    supersets: [
-      {
-        id: 'ss-a',
-        label: 'Superset A',
-        exercises: [
-          { id: 'half-squat-pins-sun', name: 'Half Squat to Pins', sets: 3, repsTarget: 6, repsMin: 4, type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'db-side-bend-sun', name: 'Dumbbell Side Bend', sets: 3, repsTarget: 8, note: 'each side', type: EXERCISE_TYPE.WEIGHTED },
-        ],
-      },
-      {
-        id: 'ss-b',
-        label: 'Superset B',
-        exercises: [
-          { id: 'sl-rdl-sun', name: 'Single-Leg RDL', sets: 3, repsTarget: 8, repsMin: 6, note: 'each leg', type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'jefferson-curl-sun', name: 'Jefferson Curl', sets: 3, repsTarget: 8, repsMin: 6, type: EXERCISE_TYPE.WEIGHTED },
-        ],
-      },
-      {
-        id: 'ss-c',
-        label: 'Superset C',
-        exercises: [
-          { id: 'step-up-sun', name: 'Step-Ups', sets: 3, repsTarget: 10, repsMin: 8, note: 'each leg', type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'copenhagen-plank-sun', name: 'Copenhagen Plank', sets: 3, repsTarget: 15, repsMin: 12, note: 'each side', type: EXERCISE_TYPE.REPS_ONLY },
-        ],
-      },
-    ],
-    finisher: [
-      { id: 'sun-bike', name: 'Bike', type: EXERCISE_TYPE.TIMED, note: '10 min' },
-    ],
-  },
-
-  MON: {
-    id: 'MON',
-    name: 'Mon — Upper (More Reps)',
+  LOWER_A: {
+    id: 'LOWER_A',
+    day: 'MON',
+    name: 'Mon — Lower A (hinge and glutes)',
+    subtitle: 'Hinge & glutes',
     weekday: 1,
-    type: 'upper',
-    focus: 'reps',
+    type: 'lower',
+    focus: 'lower',
+    kneeCheck: true,
+    warmUp: [bikeStart('mon'), warmUpSets('mon')],
     supersets: [
-      {
-        id: 'ss-a',
-        label: 'Superset A',
-        exercises: [
-          { id: 'incline-db-bench-mon', name: 'Incline DB Bench', sets: 3, repsTarget: 6, repsMin: 4, type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'bb-row-mon', name: 'Barbell Row', sets: 3, repsTarget: 6, repsMin: 4, type: EXERCISE_TYPE.WEIGHTED },
-        ],
-      },
-      {
-        id: 'ss-b',
-        label: 'Superset B',
-        exercises: [
-          { id: 'cs-db-row-mon', name: 'Chest-Supported DB Row', sets: 3, repsTarget: 8, repsMin: 6, type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'lat-prayer-pulldown-mon', name: 'Lat Prayer Pulldown', sets: 3, repsTarget: 8, repsMin: 6, type: EXERCISE_TYPE.WEIGHTED },
-        ],
-      },
-      {
-        id: 'ss-c',
-        label: 'Superset C',
-        exercises: [
-          { id: 'bb-curl-mon', name: 'Barbell Curl', sets: 3, repsTarget: 10, repsMin: 8, type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'bb-oh-tricep-ext-mon', name: 'Barbell Overhead Triceps Extension', sets: 3, repsTarget: 10, repsMin: 8, type: EXERCISE_TYPE.WEIGHTED },
-        ],
-      },
+      pair('A', [
+        lift('rack-rdl-mon', 'RDL from the rack', 3, 6, 8, { majorLift: true, cue: 'J-hooks at mid-thigh; start at the top. Stand tall at lockout, no leaning back.' }),
+        lift('dead-bug-mon', 'Dead bug', 3, undefined, 8, { note: 'each side', cue: 'Low back stays flat. Kettlebell in each hand; weight is per hand.' }),
+      ]),
+      pair('B', [
+        lift('step-up-fri', 'Step-up, 24" box', 2, 6, 8, { note: 'each leg', kneeLoad: true, cue: 'DB in the hand opposite the working leg. Lower the box first if knees flare.' }),
+        repsOnly('decline-reverse-crunch-mon', 'Decline reverse crunch', 2, 10, 12, { cue: 'Head at the high end. Curl the hips up; lower over 3 seconds.' }),
+      ]),
+      pair('C', [
+        lift('hip-thrust-fri', 'Hip thrust', 2, 8, 10, { majorLift: true, cue: 'Ribs down at the top; finish with the glutes, not by arching.' }),
+        lift('petersen-step-up-mon', 'Petersen step-up', 2, 10, 12, { note: 'each leg', kneeLoad: true, cue: '6-inch step. DB in the opposite hand, other hand on the rack.' }),
+      ]),
+      pair('D', [
+        lift('side-lying-abduction-fri', 'Side-lying hip abduction', 2, 12, 15, { note: 'each side', cue: 'Leg slightly behind you, toes level or slightly down.' }),
+        lift('standing-plate-twist-fri', 'Standing plate twist, light', 2, undefined, 8, { note: 'each side', progression: 'none', cue: "Mobility for the tight area above the pelvis; don't add weight." }),
+      ]),
     ],
-    finisher: [
-      { id: 'mon-bag', name: 'Heavy Bag', type: EXERCISE_TYPE.TIMED, note: '10 min' },
-      { id: 'mon-work-ride', name: 'Work Ride (Bike)', type: EXERCISE_TYPE.TIMED, note: '30 min easy, while working' },
-    ],
+    finisher: bikeFinish('mon'),
   },
 
-  TUE: {
-    id: 'TUE',
-    name: 'Tue — Short Day',
+  UPPER_A: {
+    id: 'UPPER_A',
+    day: 'TUE',
+    name: 'Tue — Upper A (incline heavy)',
+    subtitle: 'Incline heavy',
     weekday: 2,
-    type: 'short',
-    focus: 'short',
+    type: 'upper',
+    focus: 'upper',
+    warmUp: [bikeStart('tue'), warmUpSets('tue')],
     supersets: [
-      {
-        id: 'tri',
-        label: 'Tri-set',
-        exercises: [
-          { id: 'hammer-curl-tue', name: 'Hammer Curl', sets: 3, repsTarget: 10, repsMin: 8, type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'cable-pushdown-tue', name: 'Cable Pushdown', sets: 3, repsTarget: 10, repsMin: 8, type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'jefferson-curl-tue', name: 'Jefferson Curl', sets: 3, repsTarget: 15, repsMin: 12, type: EXERCISE_TYPE.WEIGHTED },
-        ],
-      },
+      pair('A', [
+        lift('incline-bb-bench-sat', 'Incline barbell bench', 3, 4, 6, { majorLift: true, cue: '2 RIR. Shoulder blades pinned; no grinders.' }),
+        repsOnly('pullup-sat', 'Pull-ups', 3, 4, 6),
+      ]),
+      pair('B', [
+        lift('meadows-row-sat', 'Meadows row', 2, 6, 8, { note: 'each arm', increment: 2.5 }),
+        lift('landmine-press-tue', 'Landmine press, standing', 2, 8, 10, { note: 'each arm', increment: 2.5, cue: 'Up and slightly forward. Stop if the front of the left shoulder pinches.' }),
+      ]),
+      pair('C', [
+        lift('incline-db-curl-sat', 'Incline DB curl', 2, 8, 10),
+        lift('db-lateral-raise-tue', 'DB lateral raise', 2, 12, 15, { cue: 'Light; stop at shoulder height.' }),
+      ]),
+      pair('D', [
+        lift('oh-cable-tricep-ext-thu', 'Overhead cable triceps extension', 2, 10, 12, { increment: 2.5, cue: 'Rope, facing away from the high pulley. Ribs down, no arching.' }),
+        lift('face-pull-tue', 'Face pull', 2, 12, 15, { increment: 2.5, cue: 'Rope, high pulley. Pull toward the forehead, thumbs turning back.' }),
+      ]),
     ],
-    finisher: [
-      { id: 'tue-cardio', name: 'Bag or Bike', type: EXERCISE_TYPE.TIMED, note: '20 min' },
-    ],
+    finisher: bikeFinish('tue'),
   },
 
-  WED: {
-    id: 'WED',
-    name: 'Wed — Short Day',
+  SHORT_1: {
+    id: 'SHORT_1',
+    day: 'WED',
+    name: 'Wed — Short 1 (bag, shoulders, core)',
+    subtitle: 'Bag, shoulders, core',
     weekday: 3,
     type: 'short',
     focus: 'short',
-    supersets: [
+    warmUp: [bikeStart('wed')],
+    supersets: [],
+    circuits: [
       {
-        id: 'ss-a',
-        label: 'Superset',
+        id: 'circuit-wed',
+        label: 'Circuit',
+        rounds: 2,
+        restSeconds: 60,
         exercises: [
-          { id: 'flat-bench-wed', name: 'Flat Bench', sets: 3, repsTarget: 10, repsMin: 8, note: '2–3 reps in reserve', type: EXERCISE_TYPE.WEIGHTED },
-          { id: 't-bar-row-wed', name: 'T-Bar Row', sets: 3, repsTarget: 10, repsMin: 8, type: EXERCISE_TYPE.WEIGHTED },
+          { id: 'face-pull-wed', name: 'Face pull', perRound: '15 reps' },
+          { id: 'db-lateral-raise-wed', name: 'DB lateral raise', perRound: '15 reps' },
+          { id: 'dead-bug-wed', name: 'Dead bug', perRound: '8 each side' },
+          { id: 'suitcase-hold-wed', name: 'Suitcase hold, heavy DB', perRound: '30 s each side' },
         ],
       },
     ],
     finisher: [
-      { id: 'wed-cardio', name: 'Bag or Bike', type: EXERCISE_TYPE.TIMED, note: '20 min' },
+      { id: 'heavy-bag-wed', name: 'Heavy bag', type: T, note: '15–20 min · 3-min rounds, 1 min off' },
     ],
   },
 
-  THU: {
-    id: 'THU',
-    name: 'Thu — Short Day',
+  LOWER_B: {
+    id: 'LOWER_B',
+    day: 'THU',
+    name: 'Thu — Lower B (knees and single leg)',
+    subtitle: 'Knees & single leg',
     weekday: 4,
+    type: 'lower',
+    focus: 'lower',
+    kneeCheck: true,
+    warmUp: [bikeStart('thu'), warmUpSets('thu')],
+    supersets: [
+      pair('A', [
+        lift('pin-squat-high-thu', 'Pin squat, pins one hole higher', 3, 6, 8, { kneeLoad: true, majorLift: true, cue: 'Lighter than before. Keep it while pain stays ≤5/10 and is gone by morning.' }),
+        { id: 'suitcase-hold-thu', name: 'Suitcase hold', sets: 3, secondsTarget: 30, note: 'each side', type: EXERCISE_TYPE.WEIGHTED_TIMED, increment: 5, progression: 'none', cue: "Heavy DB. Stand tall; don't lean." },
+      ]),
+      pair('B', [
+        lift('sl-rdl-sun', 'Single-leg RDL', 2, 8, 10, { note: 'each leg', cue: 'DB or landmine. Keep the back hip from opening up.' }),
+        repsOnly('copenhagen-plank-short-thu', 'Copenhagen plank, knee on bench', 2, 12, 15, { note: 'each side', cue: 'Short lever: knee, not ankle, on the bench.' }),
+      ]),
+      pair('C', [
+        lift('petersen-step-up-thu', 'Petersen step-up', 2, 10, 12, { note: 'each leg', kneeLoad: true, cue: '6-inch step. DB in the opposite hand, other hand on the rack.' }),
+        lift('db-side-bend-sun', 'DB side bend, light', 2, undefined, 8, { note: 'each side', progression: 'strict', cue: 'Mobility. Goes up only when every set has 3+ reps in reserve.' }),
+      ]),
+      pair('D', [
+        repsOnly('banded-leg-extension-thu', 'Banded leg extension', 2, 12, 15, { optional: true, cue: 'Optional. Skip until you have a heavy loop band.' }),
+        repsOnly('banded-lateral-walk-thu', 'Banded lateral walk', 2, undefined, 12, { note: 'steps each way', cue: 'Band around the knees; knees stay out over the toes.' }),
+      ]),
+    ],
+    finisher: bikeFinish('thu'),
+  },
+
+  UPPER_B: {
+    id: 'UPPER_B',
+    day: 'FRI',
+    name: 'Fri — Upper B (flat bench and volume)',
+    subtitle: 'Flat bench & volume',
+    weekday: 5,
+    type: 'upper',
+    focus: 'upper',
+    warmUp: [bikeStart('fri'), warmUpSets('fri')],
+    supersets: [
+      pair('A', [
+        lift('flat-bench-wed', 'Flat bench', 3, 6, 8, { majorLift: true, cue: '2–3 RIR. Barbell or DBs; turned-in DB grip if the shoulder prefers.' }),
+        lift('cs-t-bar-row-fri', 'Chest-supported T-bar row', 3, 6, 8, { increment: 2.5, cue: 'Landmine, chest on the incline bench.' }),
+      ]),
+      pair('B', [
+        lift('incline-db-bench-mon', 'Incline DB bench', 2, 8, 10),
+        lift('lat-prayer-pulldown-mon', 'Lat prayer pulldown', 2, 10, 12, { increment: 2.5 }),
+      ]),
+      pair('C', [
+        lift('ez-bar-curl-fri', 'EZ-bar curl', 2, 8, 10),
+        lift('cable-pushdown-tue', 'Cable pushdown', 2, 10, 12, { increment: 2.5 }),
+      ]),
+      pair('D', [
+        lift('hammer-curl-tue', 'Hammer curl', 2, 10, 12),
+        lift('face-pull-fri', 'Face pull', 2, 12, 15, { increment: 2.5, cue: 'Rope, high pulley. Pull toward the forehead, thumbs turning back.' }),
+      ]),
+    ],
+    finisher: bikeFinish('fri'),
+  },
+
+  SHORT_2: {
+    id: 'SHORT_2',
+    day: 'SAT',
+    name: 'Sat — Short 2 (knees, hips, yoga)',
+    subtitle: 'Knees, hips, yoga',
+    weekday: 6,
     type: 'short',
     focus: 'short',
+    warmUp: [bikeStart('sat')],
+    circuits: [
+      {
+        id: 'circuit-sat',
+        label: 'Circuit',
+        rounds: 2,
+        restSeconds: 60,
+        exercises: [
+          { id: 'banded-lateral-walk-sat', name: 'Banded lateral walk', perRound: '12 steps each way' },
+          { id: 'side-lying-abduction-sat', name: 'Side-lying hip abduction', perRound: '15 each side' },
+          { id: 'petersen-step-up-sat', name: 'Petersen step-up, light', perRound: '15 each leg' },
+          { id: 'sl-glute-bridge-sat', name: 'Single-leg glute bridge', perRound: '10 each side' },
+        ],
+      },
+    ],
     supersets: [
       {
-        id: 'tri',
-        label: 'Tri-set',
+        id: 'optional',
+        label: 'Optional',
+        restSeconds: 90,
         exercises: [
-          { id: 'incline-db-curl-thu', name: 'Incline DB Curl', sets: 3, repsTarget: 10, repsMin: 8, type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'oh-cable-tricep-ext-thu', name: 'Overhead Cable Triceps Extension', sets: 3, repsTarget: 10, repsMin: 8, type: EXERCISE_TYPE.WEIGHTED },
-          { id: 'copenhagen-plank-thu', name: 'Copenhagen Plank', sets: 3, repsTarget: 15, repsMin: 12, note: 'each side', type: EXERCISE_TYPE.REPS_ONLY },
+          lift('jefferson-curl-sun', 'Jefferson curl', 2, 6, 8, { optional: true, progression: 'strict', cue: 'Very light and slow. Keep it only while it keeps feeling good.' }),
         ],
       },
     ],
     finisher: [
-      { id: 'thu-cardio', name: 'Bag or Bike', type: EXERCISE_TYPE.TIMED, note: '20 min' },
+      { id: 'yoga-sat', name: 'Yoga', type: T, note: '15–20 min · forward bends and twists; skip deep backbends' },
+    ],
+  },
+
+  SHORT_3: {
+    id: 'SHORT_3',
+    day: 'SUN',
+    name: 'Sun — Short 3 (easy)',
+    subtitle: 'Easy',
+    weekday: 0,
+    type: 'short',
+    focus: 'short',
+    supersets: [],
+    pickOneFinisher: true,
+    finisher: [
+      { id: 'yoga-sun', name: 'Yoga video', type: T, note: '20–30 min' },
+      { id: 'bike-sun', name: 'Easy bike', type: T, note: '20–30 min' },
+      { id: 'walk-sun', name: 'Walk', type: T, note: '20–30 min' },
     ],
   },
 };
@@ -321,4 +345,29 @@ export const RETIRED_EXERCISES = {
   'side-lying-abduction-sun': 'Side-Lying Abduction',
   'side-lying-abduction-thu': 'Side-Lying Abduction',
   'split-squat-fri': 'Split Squat',
+  // Oct–Dec 2026 weekly plan (replaced by the Dec 2026 plan)
+  'rdl-fri': 'RDL',
+  'lying-leg-raise-fri': 'Lying Leg Raises',
+  'assisted-dips-sat': 'Assisted Dips',
+  'incline-db-flye-sat': 'Incline DB Flye',
+  'half-squat-pins-sun': 'Half Squat to Pins',
+  'step-up-sun': 'Step-Ups',
+  'copenhagen-plank-sun': 'Copenhagen Plank',
+  'bb-row-mon': 'Barbell Row',
+  'cs-db-row-mon': 'Chest-Supported DB Row',
+  'bb-curl-mon': 'Barbell Curl',
+  'bb-oh-tricep-ext-mon': 'Barbell Overhead Triceps Extension',
+  'jefferson-curl-tue': 'Jefferson Curl',
+  't-bar-row-wed': 'T-Bar Row',
+  'incline-db-curl-thu': 'Incline DB Curl',
+  'copenhagen-plank-thu': 'Copenhagen Plank',
+  'fri-bag': 'Heavy Bag',
+  'fri-work-ride': 'Work Ride (Bike)',
+  'sat-bike': 'Bike',
+  'sun-bike': 'Bike',
+  'mon-bag': 'Heavy Bag',
+  'mon-work-ride': 'Work Ride (Bike)',
+  'tue-cardio': 'Bag or Bike',
+  'wed-cardio': 'Bag or Bike',
+  'thu-cardio': 'Bag or Bike',
 };

@@ -4,14 +4,18 @@ import { checkProgression } from '../../utils/progression';
 import { buildPRMap, checkSetPR } from '../../utils/prDetection';
 import { TrendingUp, Plus, Pencil, Check, X } from 'lucide-react';
 import { EXERCISE_TYPE } from '../../data/workoutProgram';
+import { easyWeekWeight } from '../../utils/progression';
+import { GuideButton } from './GuideModal';
 import Button from '../ui/Button';
 import Stepper from '../ui/Stepper';
 import ChipGroup from '../ui/ChipGroup';
 
 const RIR_OPTIONS = [0, 1, 2, 3, 4, 5].map(v => ({ value: String(v), label: v === 5 ? '5+' : String(v) }));
 
-export const repRange = (ex) =>
-  ex.repsMin ? `${ex.repsMin}–${ex.repsTarget}` : String(ex.repsTarget || ex.reps || 'AMRAP');
+export const repRange = (ex) => {
+  if (ex.secondsTarget) return `${ex.secondsTarget} s`;
+  return ex.repsMin ? `${ex.repsMin}–${ex.repsTarget}` : String(ex.repsTarget || ex.reps || 'AMRAP');
+};
 
 /**
  * One card for every exercise type.
@@ -35,7 +39,7 @@ function CompactRow({ exercise, onExpand }) {
       <div className="min-w-0">
         <p className={`font-semibold truncate ${done ? 'text-dust' : 'text-chalk'}`}>{exercise.name}</p>
         <p className="text-sm text-dust">
-          {exercise.sets} × {repRange(exercise)} · {done ? 'done' : 'up next'}
+          {exercise.sets} × {repRange(exercise)} · {done ? 'done' : exercise.optional ? 'optional' : 'up next'}
         </p>
       </div>
       <span className={`font-display font-bold text-lg tabular-nums flex-shrink-0 ${done ? 'text-teal' : 'text-dust'}`}>
@@ -45,16 +49,20 @@ function CompactRow({ exercise, onExpand }) {
   );
 }
 
-function CardHeader({ exercise, logged, lastWeight }) {
+function CardHeader({ exercise, logged, lastWeight, normalWeight }) {
   return (
     <div className="flex items-start justify-between gap-3 mb-3">
       <div className="min-w-0">
         <h3 className="text-xl font-semibold text-chalk leading-tight">{exercise.name}</h3>
         <p className="text-sm text-dust mt-0.5 tabular-nums">
           {exercise.sets} × {repRange(exercise)}
+          {exercise.note ? ` ${exercise.note}` : ''}
           {lastWeight ? ` · Last time ${lastWeight} lbs` : ''}
+          {normalWeight ? ` · Normally ${normalWeight} lbs` : ''}
         </p>
-        {exercise.note && <p className="text-sm text-brass mt-0.5">{exercise.note}</p>}
+        {exercise.optional && <p className="text-sm font-semibold text-teal mt-0.5">Optional · skip it if you like</p>}
+        {exercise.cue && <p className="text-sm text-brass mt-0.5">{exercise.cue}</p>}
+        <GuideButton exerciseId={exercise.id} name={exercise.name} className="mt-0.5" />
       </div>
       <span className="font-display font-bold text-2xl tabular-nums text-dust flex-shrink-0">
         {logged}/{exercise.sets}
@@ -68,9 +76,16 @@ const editBox = 'w-full h-11 bg-floor border border-seam rounded-input text-chal
 // Weighted (with or without RIR) and reps-only exercises
 function LoggingCard({ exercise }) {
   const { activeSession, logSet, updateSet, getLastWeight } = useWorkout();
-  const hasWeight = exercise.type === EXERCISE_TYPE.WEIGHTED || exercise.type === EXERCISE_TYPE.WEIGHTED_NO_RIR;
+  const isTimed = exercise.type === EXERCISE_TYPE.WEIGHTED_TIMED;
+  const hasWeight = exercise.type === EXERCISE_TYPE.WEIGHTED || exercise.type === EXERCISE_TYPE.WEIGHTED_NO_RIR || isTimed;
   const hasRir = exercise.type === EXERCISE_TYPE.WEIGHTED;
-  const repsDefault = exercise.repsTarget ? String(exercise.repsTarget) : '';
+  // Holds log seconds where other lifts log reps
+  const countKey = isTimed ? 'seconds' : 'reps';
+  const countLabel = isTimed ? 'Seconds' : 'Reps';
+  const target = isTimed ? exercise.secondsTarget : exercise.repsTarget;
+  const repsDefault = target ? String(target) : '';
+  const step = exercise.increment ?? 5;
+  const easyWeek = !!activeSession?.easyWeek;
 
   const [input, setInput] = useState({ reps: repsDefault, weight: '', rir: '' });
   const [error, setError] = useState('');
@@ -78,7 +93,9 @@ function LoggingCard({ exercise }) {
   const [editInput, setEditInput] = useState({ reps: '', weight: '', rir: '' });
 
   const setsLogged = activeSession?.sets?.[exercise.id] || [];
-  const lastWeight = hasWeight ? getLastWeight(exercise.id) : null;
+  const storedWeight = hasWeight ? getLastWeight(exercise.id) : null;
+  // Easy week pre-fills about 20% lighter and shows the normal weight for reference
+  const lastWeight = easyWeek ? easyWeekWeight(storedWeight, step) : storedWeight;
 
   // Weight used most recently in THIS session wins over the stored value, so it
   // carries between sets even for exercises with no history yet (renamed/new IDs).
@@ -98,20 +115,20 @@ function LoggingCard({ exercise }) {
 
   // Build historical PR map once (excludes current session so live sets compare against history)
   const prMap = useMemo(() => buildPRMap(activeSession?.id), [activeSession?.id]);
-  const progressionStatus = hasWeight ? checkProgression(exercise, setsLogged) : null;
+  const progressionStatus = hasWeight ? checkProgression(exercise, setsLogged, { easyWeek }) : null;
   const allSetsLogged = setsLogged.length >= exercise.sets;
 
   const handleLog = () => {
-    const reps = parseInt(input.reps);
+    const count = parseInt(input.reps);
     const weight = input.weight !== '' ? parseFloat(input.weight) : (prefillWeight ?? null);
     const rir = input.rir !== '' ? parseInt(input.rir) : null;
 
-    if (!reps || reps < 1) { setError('Enter reps'); return; }
+    if (!count || count < 1) { setError(`Enter ${countLabel.toLowerCase()}`); return; }
     if (hasRir && (rir === null || isNaN(rir))) { setError('Enter RIR (0 = failure)'); return; }
 
     setError('');
     logSet(exercise.id, {
-      reps,
+      [countKey]: count,
       ...(hasWeight && { weight }),
       ...(hasRir && { rir }),
       setNumber: setsLogged.length + 1,
@@ -126,7 +143,12 @@ function LoggingCard({ exercise }) {
 
   return (
     <div className="p-4">
-      <CardHeader exercise={exercise} logged={setsLogged.length} lastWeight={lastWeight} />
+      <CardHeader
+        exercise={exercise}
+        logged={setsLogged.length}
+        lastWeight={easyWeek ? null : lastWeight}
+        normalWeight={easyWeek ? storedWeight : null}
+      />
 
       {/* Logged sets */}
       {setsLogged.length > 0 && (
@@ -141,7 +163,7 @@ function LoggingCard({ exercise }) {
             if (editingIdx === i) {
               const fields = [
                 ...(hasWeight ? [{ key: 'weight', label: 'Weight', mode: 'decimal' }] : []),
-                { key: 'reps', label: 'Reps', mode: 'numeric' },
+                { key: 'reps', label: countLabel, mode: 'numeric' },
                 ...(hasRir ? [{ key: 'rir', label: 'RIR', mode: 'numeric' }] : []),
               ];
               return (
@@ -166,12 +188,12 @@ function LoggingCard({ exercise }) {
                     </Button>
                     <button
                       onClick={() => {
-                        const reps = parseInt(editInput.reps);
-                        if (!reps || reps < 1) return;
+                        const count = parseInt(editInput.reps);
+                        if (!count || count < 1) return;
                         const weight = editInput.weight !== '' ? parseFloat(editInput.weight) : s.weight;
                         const rir = editInput.rir !== '' ? parseInt(editInput.rir) : s.rir;
                         updateSet(exercise.id, i, {
-                          ...s, reps,
+                          ...s, [countKey]: count,
                           ...(hasWeight && { weight }),
                           ...(hasRir && { rir }),
                         });
@@ -199,7 +221,9 @@ function LoggingCard({ exercise }) {
                   <span className="text-sm text-ash tabular-nums">S{s.setNumber}</span>
                 )}
                 <span className={`font-display text-xl tabular-nums ${showPR ? 'text-brass font-bold' : 'text-chalk font-semibold'}`}>
-                  {hasWeight && s.weight ? `${s.weight} × ${s.reps}` : `${s.reps} reps`}
+                  {isTimed
+                    ? `${s.weight ? `${s.weight} lb · ` : ''}${s.seconds} s`
+                    : hasWeight && s.weight ? `${s.weight} × ${s.reps}` : `${s.reps} reps`}
                 </span>
                 <span className="text-sm text-dust tabular-nums">
                   {s.rir !== undefined && s.rir !== null ? `RIR ${s.rir}` : ''}
@@ -208,7 +232,7 @@ function LoggingCard({ exercise }) {
                   aria-label={`Edit set ${s.setNumber}`}
                   onClick={() => {
                     setEditingIdx(i);
-                    setEditInput({ reps: String(s.reps ?? ''), weight: String(s.weight ?? ''), rir: String(s.rir ?? '') });
+                    setEditInput({ reps: String(s[countKey] ?? ''), weight: String(s.weight ?? ''), rir: String(s.rir ?? '') });
                   }}
                   className="h-11 w-11 flex items-center justify-center text-ash active:text-chalk"
                 >
@@ -225,7 +249,7 @@ function LoggingCard({ exercise }) {
         <div className="mb-3 p-3 rounded-tile flex items-start gap-2 bg-bench border border-teal">
           <TrendingUp size={16} className="text-teal mt-0.5 flex-shrink-0" />
           <p className="text-sm font-semibold text-chalk">
-            Ready to advance — +5 lbs will pre-fill next session
+            Ready to advance — +{step} lbs will pre-fill next session{exercise.kneeLoad ? ' if knee pain stays at 5/10 or less' : ''}
           </p>
         </div>
       )}
@@ -239,16 +263,16 @@ function LoggingCard({ exercise }) {
                 label="Weight · lbs"
                 value={input.weight}
                 onChange={v => setInput(p => ({ ...p, weight: v }))}
-                step={5}
+                step={step}
                 inputMode="decimal"
                 placeholder="—"
               />
             )}
             <Stepper
-              label="Reps"
+              label={countLabel}
               value={input.reps}
               onChange={v => setInput(p => ({ ...p, reps: v }))}
-              step={1}
+              step={isTimed ? 5 : 1}
             />
           </div>
 

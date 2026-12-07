@@ -25,9 +25,7 @@ export default function EndWorkoutModal({ workout, session, onClose }) {
     return sets.length < ex.sets;
   });
 
-  const hasMajorLiftInIncomplete = incompleteExercises.some(ex =>
-    ['RDL', 'Half Squat to Pins', 'Hip Thrust', 'Flat Bench', 'Incline Barbell Bench'].includes(ex.name)
-  );
+  const hasMajorLiftInIncomplete = incompleteExercises.some(ex => ex.majorLift);
 
   const toggleReason = (reason) => {
     setSelectedReasons(prev =>

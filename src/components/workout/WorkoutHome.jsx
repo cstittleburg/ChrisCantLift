@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useWorkout } from '../../context/WorkoutContext';
-import { Play, ChevronRight, ChevronDown, Check, Settings2, BarChart2 } from 'lucide-react';
+import { Play, ChevronRight, ChevronDown, Check, Settings2, BarChart2, Feather } from 'lucide-react';
 import { PROGRAM_SEQUENCE, WORKOUT_PROGRAM } from '../../data/workoutProgram';
 import ProgramEditor from './ProgramEditor';
 import OneRepMaxScreen from './OneRepMaxScreen';
@@ -9,13 +9,20 @@ import IconButton from '../ui/IconButton';
 import SectionLabel from '../ui/SectionLabel';
 import SyncStatus from '../ui/SyncStatus';
 import { FOCUS, focusOf, FocusBadge } from '../ui/focus';
+import ScaleGroup from '../ui/ScaleGroup';
+import { KneeWarning } from './WorkoutSession';
+import { morningCheckDue, kneeWarningFor } from '../../utils/kneeCheck';
+import { easyWeekEndDate, weeksSinceEasyWeek } from '../../utils/sessionPlan';
 
-// "Fri — Lower (Heavy)" -> "Lower"; "Tue — Short Day" -> "Short Day"
+// "Mon — Lower A (hinge and glutes)" -> "Lower A"
 export const bodyPartOf = (workout) =>
   (workout.name.split('— ')[1] || workout.type || '').replace(/\s*\(.*\)\s*/, '').trim();
 
 export default function WorkoutHome() {
-  const { nextWorkout, nextWorkoutDay, upcomingWorkouts, sessions, startWorkout, selectNextWorkout } = useWorkout();
+  const {
+    nextWorkout, nextWorkoutDay, upcomingWorkouts, sessions, startWorkout, selectNextWorkout,
+    saveKneeMorning, easyWeek, isEasyWeek, startEasyWeek, endEasyWeek,
+  } = useWorkout();
   const [showPicker, setShowPicker] = useState(false);
   const [showEditor, setShowEditor] = useState(false);
   const [show1RM, setShow1RM] = useState(false);
@@ -27,8 +34,13 @@ export default function WorkoutHome() {
   const dateLine = forDate.toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' }).replace(',', ' ·');
 
   const liftCount = nextWorkout.supersets.reduce((n, ss) => n + ss.exercises.length, 0) + (nextWorkout.accessory?.length || 0);
-  const cardioCount = nextWorkout.finisher?.length || 0;
+  const circuit = nextWorkout.circuits?.[0];
+  const summary = liftCount > 0 && !circuit
+    ? `${liftCount} lifts · ${nextWorkout.supersets.length} pairs`
+    : circuit ? `${circuit.exercises.length}-move circuit × ${circuit.rounds}` : 'Pick one';
   const tomorrow = upcomingWorkouts[0];
+  const morningCheck = morningCheckDue(sessions);
+  const kneeWarning = nextWorkout.kneeCheck ? kneeWarningFor(sessions, nextWorkout.id) : null;
 
   return (
     <div className="px-4 pt-6 max-w-lg mx-auto">
@@ -53,13 +65,25 @@ export default function WorkoutHome() {
         fallback={lastSession ? `Last workout ${lastSession.workoutName}` : null}
       />
 
+      {/* Next-morning knee check after a lower day */}
+      {morningCheck && (
+        <section className="bg-bench border border-brass-edge rounded-card p-4 mt-5">
+          <p className="font-semibold text-chalk mb-0.5">How are your knees this morning?</p>
+          <p className="text-sm text-dust mb-3">
+            After {morningCheck.workoutName?.split(' (')[0]} · you rated it {morningCheck.kneePain}/10 during.
+            0 means gone.
+          </p>
+          <ScaleGroup label="Knees this morning (0–10)" value={null} onChange={v => saveKneeMorning(morningCheck.id, v)} />
+        </section>
+      )}
+
       {/* Hero card */}
       <section className="relative overflow-hidden bg-bench border border-seam rounded-card p-5 mt-5">
         <span
           aria-hidden="true"
           className="absolute -top-6 -right-3 font-display font-extrabold text-[132px] leading-none text-plate select-none pointer-events-none"
         >
-          {nextWorkout.id}
+          {nextWorkout.day}
         </span>
 
         <div className="relative">
@@ -79,16 +103,25 @@ export default function WorkoutHome() {
 
           <div className="flex items-center gap-2 mt-3">
             <FocusBadge workout={nextWorkout} />
-            <span className="text-sm text-dust">
-              {liftCount} lifts · {cardioCount} cardio
-            </span>
+            <span className="text-sm text-dust">{summary}</span>
           </div>
 
+          {kneeWarning && <div className="mt-4"><KneeWarning warning={kneeWarning} /></div>}
+
           <ul className="mt-4 space-y-1.5">
-            {nextWorkout.supersets.map((ss, i) => (
+            {(nextWorkout.circuits || []).map(c => (
+              <li key={c.id} className="flex gap-3 text-sm text-chalk">
+                <span className="font-display font-bold text-orange text-base w-4 flex-shrink-0">C</span>
+                <span>{c.exercises.map(e => e.name).join(' · ')}</span>
+              </li>
+            ))}
+            {nextWorkout.pickOneFinisher && (
+              <li className="text-sm text-chalk">{nextWorkout.finisher.map(f => f.name).join(' · ')} — {nextWorkout.finisher[0].note}</li>
+            )}
+            {nextWorkout.supersets.map((ss) => (
               <li key={ss.id} className="flex gap-3 text-sm text-chalk">
                 <span className="font-display font-bold text-orange text-base w-4 flex-shrink-0">
-                  {ss.exercises.length > 2 ? 'T' : String.fromCharCode(65 + i)}
+                  {(/\b([A-Z])$/.exec(ss.label)?.[1]) || ss.label.charAt(0)}
                 </span>
                 <span>
                   {ss.exercises.map((e, j) => (
@@ -113,7 +146,7 @@ export default function WorkoutHome() {
       <section className="mt-6">
         <div className="flex items-baseline justify-between mb-2">
           <SectionLabel>This week</SectionLabel>
-          <span className="text-xs text-ash">Week starts Friday</span>
+          <span className="text-xs text-ash">Week starts Monday</span>
         </div>
         <div className="grid grid-cols-7 gap-1.5">
           {PROGRAM_SEQUENCE.map(id => {
@@ -127,7 +160,7 @@ export default function WorkoutHome() {
                 }`}
                 aria-label={`${w.name}${isNext ? ' (up next)' : ''}`}
               >
-                <span className="font-display font-bold text-base leading-none">{id}</span>
+                <span className="font-display font-bold text-base leading-none">{w.day}</span>
                 <span className={`w-1.5 h-1.5 rounded-full ${isNext ? 'bg-floor' : focusOf(w).dot}`} />
               </div>
             );
@@ -141,6 +174,15 @@ export default function WorkoutHome() {
           ))}
         </div>
       </section>
+
+      {/* Easy week */}
+      <EasyWeekCard
+        easyWeek={easyWeek}
+        active={isEasyWeek}
+        weeksSince={weeksSinceEasyWeek(easyWeek, sessions)}
+        onStart={startEasyWeek}
+        onEnd={endEasyWeek}
+      />
 
       {/* Tomorrow */}
       {tomorrow && (
@@ -194,7 +236,7 @@ export function WorkoutPickerModal({ currentId, onSelect, onClose, title, descri
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className={`font-display font-extrabold text-xl w-12 ${isSelected ? 'text-orange' : 'text-ash'}`}>{id}</span>
+                  <span className={`font-display font-extrabold text-xl w-12 ${isSelected ? 'text-orange' : 'text-ash'}`}>{w.day}</span>
                   <div>
                     <p className="font-semibold text-chalk">{w.name}</p>
                     <span className={`flex items-center gap-1.5 text-xs mt-0.5 ${focusOf(w).text}`}>
@@ -212,5 +254,42 @@ export function WorkoutPickerModal({ currentId, onSelect, onClose, title, descri
         </div>
       </div>
     </div>
+  );
+}
+
+const shortDate = (key) => {
+  const [y, m, d] = key.split('-').map(Number);
+  return new Date(y, m - 1, d).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+};
+
+// Easy week: every 6–8 weeks, or when a joint flares. 1–2 sets per exercise, about 20% lighter.
+function EasyWeekCard({ easyWeek, active, weeksSince, onStart, onEnd }) {
+  if (active) {
+    return (
+      <section className="mt-6 bg-bench border border-teal rounded-tile px-4 py-3 flex items-center justify-between gap-3">
+        <div className="flex items-start gap-2">
+          <Feather size={16} className="text-teal mt-0.5 flex-shrink-0" />
+          <div>
+            <p className="font-semibold text-chalk">Easy week until {shortDate(easyWeekEndDate(easyWeek))}</p>
+            <p className="text-sm text-dust">One set fewer, about 20% lighter, no increases.</p>
+          </div>
+        </div>
+        <Button variant="secondary" onClick={onEnd} className="flex-shrink-0">End easy week</Button>
+      </section>
+    );
+  }
+  const due = weeksSince >= 6;
+  return (
+    <section className={`mt-6 bg-bench rounded-tile px-4 py-3 flex items-center justify-between gap-3 border ${due ? 'border-teal' : 'border-seam'}`}>
+      <div>
+        <p className="font-semibold text-chalk">Easy week</p>
+        <p className="text-sm text-dust">
+          {due
+            ? `It's been ${weeksSince} weeks. Your plan suggests one every 6–8 weeks.`
+            : 'Every 6–8 weeks, or when a joint flares.'}
+        </p>
+      </div>
+      <Button variant="secondary" onClick={onStart} className="flex-shrink-0">Start easy week</Button>
+    </section>
   );
 }

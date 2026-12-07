@@ -8,6 +8,11 @@ import SyncStatus from '../ui/SyncStatus';
 
 const VIEWS = ['Log', 'Exercises', 'Records', 'Trends'];
 
+// "8 × 135lbs", "12 × BW", or for holds "70 lb · 30 s"
+const formatSet = (s) => (s.seconds !== undefined
+  ? `${s.weight ? `${s.weight} lb · ` : ''}${s.seconds} s`
+  : `${s.reps} × ${s.weight ? `${s.weight}lbs` : 'BW'}`);
+
 export default function HistoryTab() {
   const [view, setView] = useState('Log');
   const sessions = useMemo(() => {
@@ -90,6 +95,12 @@ function SessionCard({ session }) {
                   ⚠ Lower Back
                 </span>
               )}
+              {session.finish === 'minimum' && (
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full border border-seam text-chalk bg-plate">Minimum</span>
+              )}
+              {session.easyWeek && (
+                <span className="text-xs font-bold px-2 py-0.5 rounded-full border border-teal/40 text-teal bg-plate">Easy week</span>
+              )}
             </div>
             <h3 className="font-bold text-chalk">{session.workoutName}</h3>
             <p className="text-xs text-dust mt-0.5">
@@ -97,6 +108,11 @@ function SessionCard({ session }) {
               {duration && ` · ${duration}min`}
               {totalSets > 0 && ` · ${totalSets} sets`}
             </p>
+            {typeof session.kneePain === 'number' && (
+              <p className="text-xs text-dust mt-0.5">
+                {`Knee ${session.kneePain}/10${session.kneeMorning ? ` · next morning ${session.kneeMorning.value}` : ''}`}
+              </p>
+            )}
           </div>
           {expanded ? <ChevronUp size={18} className="text-dust mt-1" /> : <ChevronDown size={18} className="text-dust mt-1" />}
         </div>
@@ -115,7 +131,7 @@ function SessionCard({ session }) {
                 <div className="flex flex-wrap gap-2">
                   {sets.map((s, i) => (
                     <div key={i} className="bg-plate rounded-lg px-3 py-1.5 text-xs">
-                      <span className="text-chalk font-semibold">{s.reps} × {s.weight ? `${s.weight}lbs` : 'BW'}</span>
+                      <span className="text-chalk font-semibold">{formatSet(s)}</span>
                       {s.rir !== undefined && <span className="text-dust ml-1">RIR{s.rir}</span>}
                     </div>
                   ))}
@@ -256,7 +272,7 @@ function ExerciseDetail({ exerciseId, data, onBack }) {
             <div className="flex flex-wrap gap-2">
               {s.sets.map((set, j) => (
                 <div key={j} className="bg-plate rounded-lg px-3 py-1.5 text-xs">
-                  <span className="text-chalk font-semibold">{set.reps} × {set.weight ? `${set.weight}lbs` : 'BW'}</span>
+                  <span className="text-chalk font-semibold">{formatSet(set)}</span>
                   {set.rir !== undefined && <span className="text-dust ml-1">RIR{set.rir}</span>}
                 </div>
               ))}
