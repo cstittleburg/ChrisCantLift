@@ -1,139 +1,145 @@
-# ChrisCantLift — Weekly Workout Program
+# ChrisCantLift — Weekly Workout Program (Dec 2026)
 
-> **Context for Claude:** This is my current lifting program, exported from my workout-tracking app (ChrisCantLift). The exercise list, pairings and rep ranges are exactly what the app has. The progression section describes the rule the app actually applies, not an ideal rule. I'm not a coder, so explain your reasoning, tell me honestly if something in the program looks off, and say so when you aren't certain.
+> **Context for Claude:** This is my current lifting program as built into my workout-tracking app (ChrisCantLift). The exercises, pairings, rep ranges and rules below are exactly what the app does. I'm not a coder, so explain your reasoning, tell me honestly if something in the program looks off, and say so when you aren't certain.
 >
-> Snapshot taken 2026-12-07; it will go stale if I change the program in the app.
+> Snapshot taken 2026-12-07 from `src/data/workoutProgram.js`, `src/utils/progression.js`, `src/utils/kneeCheck.js` and `src/utils/sessionPlan.js`. It goes stale if the program changes.
 
-**Week order (starts Friday):** FRI → SAT → SUN → MON → TUE → WED → THU
+**Week (Monday start):** MON Lower A → TUE Upper A → WED Short 1 → THU Lower B → FRI Upper B → SAT Short 2 → SUN Short 3. The two lower days sit three days apart.
 
-| Day | Session | Focus | Exercises |
-|-----|---------|-------|-----------|
-| Fri | Lower | Heavy | 6 (3 supersets) |
-| Sat | Upper | Heavy | 6 (3 supersets) |
-| Sun | Lower | More reps | 6 (3 supersets) |
-| Mon | Upper | More reps | 6 (3 supersets) |
-| Tue | Short day | — | 3 (1 tri-set) |
-| Wed | Short day | — | 2 (1 superset) |
-| Thu | Short day | — | 3 (1 tri-set) |
+## How every session runs
 
-## How to read the tables
+1. **Bike, 5 min easy** (every day but Sunday). This is the warm-up.
+2. **Warm-up sets:** 2–3 lighter sets of A1 before its first working set (lifting days). Checked off, not logged.
+3. **Pairs:** one set of each exercise back to back, then rest 60–90 s. The app starts a 90 s rest timer when a round is done (+30 s and Skip buttons).
+4. **Sets:** Pair A gets 3 sets; Pairs B, C and D get 2.
+5. **Effort:** main lifts stop at 2 reps in reserve (RIR); accessories can go to 1 RIR.
+6. **Minimum workout:** bike + Pair A. Finishing with only Pair A done saves as "Minimum" and counts as done.
+7. **Finisher:** bike 10 min easy on lifting days.
 
-- **Pairing** = exercises done back to back: one set of each, then rest (this is how the app's superset card describes it). Repeat until all sets are done.
-- **Rep scheme** = sets × reps. A range like `4–6` means 4 is the floor, 6 is the target. A single number (e.g. `8`) means no range is defined.
-- **Type** = what the app logs: **Weighted** = weight + reps + RIR (reps left in the tank, 0 = failure); **Reps only** = reps, no weight, no RIR.
-- All exercises are 3 sets.
+## Mon — Lower A (hinge and glutes)
 
----
+| Pair | Exercise | Sets × reps | Logs | Notes |
+| --- | --- | --- | --- | --- |
+| A1 | RDL from the rack | 3 × 6–8 | weight, reps, RIR | J-hooks at mid-thigh; start at the top |
+| A2 | Dead bug | 3 × 8 each side | weight (per hand), reps, RIR | Kettlebell in each hand |
+| B1 | Step-up, 24" box | 2 × 6–8 each leg | weight, reps, RIR | Knee-loading |
+| B2 | Decline reverse crunch | 2 × 10–12 | reps | |
+| C1 | Hip thrust | 2 × 8–10 | weight, reps, RIR | |
+| C2 | Petersen step-up | 2 × 10–12 each leg | weight, reps, RIR | 6-inch step; knee-loading |
+| D1 | Side-lying hip abduction | 2 × 12–15 each side | weight, reps, RIR | |
+| D2 | Standing plate twist, light | 2 × 8 each side | weight, reps, RIR | Never suggests an increase |
 
-## Friday — Lower (Heavy)
+## Tue — Upper A (incline heavy)
 
-| Superset | Exercise | Rep scheme | Type |
-|----------|----------|-----------|------|
-| A | RDL | 3 × 4–6 | Weighted |
-| A | Standing Plate Twist | 3 × 8 each side | Weighted |
-| B | Step-Ups | 3 × 6–8 each leg | Weighted |
-| B | Lying Leg Raises | 3 × 6–8 | Reps only |
-| C | Hip Thrust | 3 × 8–10 | Weighted |
-| C | Side-Lying Abduction | 3 × 12–15 each side | Weighted |
+| Pair | Exercise | Sets × reps | Logs |
+| --- | --- | --- | --- |
+| A1 | Incline barbell bench | 3 × 4–6 | weight, reps, RIR |
+| A2 | Pull-ups | 3 × 4–6 | reps |
+| B1 | Meadows row | 2 × 6–8 each arm | weight, reps, RIR |
+| B2 | Landmine press, standing | 2 × 8–10 each arm | weight, reps, RIR |
+| C1 | Incline DB curl | 2 × 8–10 | weight, reps, RIR |
+| C2 | DB lateral raise | 2 × 12–15 | weight, reps, RIR |
+| D1 | Overhead cable triceps extension | 2 × 10–12 | weight, reps, RIR |
+| D2 | Face pull | 2 × 12–15 | weight, reps, RIR |
 
-**Finisher:** Heavy Bag 10 min · Work Ride (bike) 30 min easy, while working
+## Wed — Short 1 (bag, shoulders, core)
 
-## Saturday — Upper (Heavy)
+Bike 5 min, then **2 rounds** (rest about 60 s), then heavy bag 15–20 min in 3-minute rounds with 1 minute off. Rounds are checked off, not logged set by set.
 
-| Superset | Exercise | Rep scheme | Type |
-|----------|----------|-----------|------|
-| A | Incline Barbell Bench | 3 × 4–6 | Weighted |
-| A | Pull-Ups | 3 × 4–6 | Reps only |
-| B | Meadows Row | 3 × 6–8 each arm | Weighted |
-| B | Assisted Dips | 3 × 6–8 | Reps only |
-| C | Incline DB Curl | 3 × 8–10 | Weighted |
-| C | Incline DB Flye | 3 × 8–10 | Weighted |
+| Circuit exercise | Per round |
+| --- | --- |
+| Face pull | 15 reps |
+| DB lateral raise | 15 reps |
+| Dead bug | 8 each side |
+| Suitcase hold, heavy DB | 30 s each side |
 
-**Finisher:** Bike 10 min
+## Thu — Lower B (knees and single leg)
 
-## Sunday — Lower (More Reps)
+| Pair | Exercise | Sets × reps | Logs | Notes |
+| --- | --- | --- | --- | --- |
+| A1 | Pin squat, pins one hole higher | 3 × 6–8 | weight, reps, RIR | Knee-loading |
+| A2 | Suitcase hold | 3 × 30 s each side | weight, seconds | No increase suggestions |
+| B1 | Single-leg RDL | 2 × 8–10 each leg | weight, reps, RIR | DB or landmine |
+| B2 | Copenhagen plank, knee on bench | 2 × 12–15 each side | reps | Unloaded |
+| C1 | Petersen step-up | 2 × 10–12 each leg | weight, reps, RIR | 6-inch step; knee-loading |
+| C2 | DB side bend, light | 2 × 8 each side | weight, reps, RIR | Strict progression |
+| D1 | Banded leg extension | 2 × 12–15 | reps | **Optional** |
+| D2 | Banded lateral walk | 2 × 12 steps each way | reps | |
 
-| Superset | Exercise | Rep scheme | Type |
-|----------|----------|-----------|------|
-| A | Half Squat to Pins | 3 × 4–6 | Weighted |
-| A | Dumbbell Side Bend | 3 × 8 each side | Weighted |
-| B | Single-Leg RDL | 3 × 6–8 each leg | Weighted |
-| B | Jefferson Curl | 3 × 6–8 | Weighted |
-| C | Step-Ups | 3 × 8–10 each leg | Weighted |
-| C | Copenhagen Plank | 3 × 12–15 each side | Reps only |
+## Fri — Upper B (flat bench and volume)
 
-**Finisher:** Bike 10 min
+| Pair | Exercise | Sets × reps | Logs |
+| --- | --- | --- | --- |
+| A1 | Flat bench (barbell or DBs) | 3 × 6–8 | weight, reps, RIR (2–3 RIR) |
+| A2 | Chest-supported T-bar row | 3 × 6–8 | weight, reps, RIR |
+| B1 | Incline DB bench | 2 × 8–10 | weight, reps, RIR |
+| B2 | Lat prayer pulldown | 2 × 10–12 | weight, reps, RIR |
+| C1 | EZ-bar curl | 2 × 8–10 | weight, reps, RIR |
+| C2 | Cable pushdown | 2 × 10–12 | weight, reps, RIR |
+| D1 | Hammer curl | 2 × 10–12 | weight, reps, RIR |
+| D2 | Face pull | 2 × 12–15 | weight, reps, RIR |
 
-## Monday — Upper (More Reps)
+## Sat — Short 2 (knees, hips, yoga)
 
-| Superset | Exercise | Rep scheme | Type |
-|----------|----------|-----------|------|
-| A | Incline DB Bench | 3 × 4–6 | Weighted |
-| A | Barbell Row | 3 × 4–6 | Weighted |
-| B | Chest-Supported DB Row | 3 × 6–8 | Weighted |
-| B | Lat Prayer Pulldown | 3 × 6–8 | Weighted |
-| C | Barbell Curl | 3 × 8–10 | Weighted |
-| C | Barbell Overhead Triceps Extension | 3 × 8–10 | Weighted |
+Bike 5 min, then **2 rounds**, then optional Jefferson curl, then yoga 15–20 min (forward bends and twists; skip deep backbends).
 
-**Finisher:** Heavy Bag 10 min · Work Ride (bike) 30 min easy, while working
+| Circuit exercise | Per round |
+| --- | --- |
+| Banded lateral walk | 12 steps each way |
+| Side-lying hip abduction | 15 each side |
+| Petersen step-up, light | 15 each leg |
+| Single-leg glute bridge | 10 each side |
 
-## Tuesday — Short Day
+**Optional:** Jefferson curl, 2 × 6–8, very light and slow (weight, reps, RIR; strict progression).
 
-| Group | Exercise | Rep scheme | Type |
-|-------|----------|-----------|------|
-| Tri-set | Hammer Curl | 3 × 8–10 | Weighted |
-| Tri-set | Cable Pushdown | 3 × 8–10 | Weighted |
-| Tri-set | Jefferson Curl | 3 × 12–15 | Weighted |
+## Sun — Short 3 (easy)
 
-**Finisher:** Bag or Bike 20 min
-
-## Wednesday — Short Day
-
-| Group | Exercise | Rep scheme | Type |
-|-------|----------|-----------|------|
-| Superset | Flat Bench | 3 × 8–10 (2–3 reps in reserve) | Weighted |
-| Superset | T-Bar Row | 3 × 8–10 | Weighted |
-
-**Finisher:** Bag or Bike 20 min
-
-## Thursday — Short Day
-
-| Group | Exercise | Rep scheme | Type |
-|-------|----------|-----------|------|
-| Tri-set | Incline DB Curl | 3 × 8–10 | Weighted |
-| Tri-set | Overhead Cable Triceps Extension | 3 × 8–10 | Weighted |
-| Tri-set | Copenhagen Plank | 3 × 12–15 each side | Reps only |
-
-**Finisher:** Bag or Bike 20 min
+20–30 minutes of one: yoga video, easy bike or a walk. No lifting.
 
 ---
 
-## Progression rules (as implemented in the app)
+## Progression rules (as the app applies them)
 
-The app checks progression **once, when you complete a workout**, separately for each weighted exercise.
+Checked when a session is finished. If a lift qualifies, its next weight pre-fills next time.
 
-An exercise earns a weight increase only if **all** of these are true:
+**Standard (most weighted lifts):** all sets logged, total reps ≥ sets × top of the range (e.g. 2 × 8–10 needs 20 reps), and average RIR ≥ 2.
 
-1. **All prescribed sets were logged** (3 of 3).
-2. **At least one set had a weight above 0.**
-3. **Total reps ≥ sets × top of the rep range.** For a 3 × 4–6 exercise that means 18+ total reps, i.e. 6 / 6 / 6 (or equivalent, such as 7 / 6 / 5). For 3 × 8–10 it's 30+ reps.
-4. **Average RIR across the sets is 2 or higher.** If it was a grind (average under 2), no increase.
+**Strict (DB side bend, Jefferson curl):** every set reaches the top of the range **and** every set has RIR ≥ 3.
 
-If all four are met, the app adds **+5 lbs** to the last weight logged for that exercise and pre-fills it next time you do that day's workout. Otherwise, the weight stays the same and you keep working toward the top of the range.
+**Never suggests an increase:** standing plate twist, reps-only exercises (pull-ups, reverse crunch, Copenhagen plank, banded work), timed holds (suitcase hold), and anything during an easy week.
 
-Details worth knowing:
+**How much heavier:**
 
-- **Each day tracks its own weight.** Step-Ups on Friday and Step-Ups on Sunday are separate exercises with separate weights (the exercise IDs end in the day).
-- **The increase is a flat +5 lbs for every exercise.** It does not scale by exercise.
-- **The rep floor (the lower number of a range) is not enforced.** It is shown on screen, but nothing happens if you land below it: no deload, no warning.
-- **Reps-only exercises never auto-progress** (Lying Leg Raises, Pull-Ups, Assisted Dips, Copenhagen Plank). The app has no rule for them; you'd decide yourself (e.g. add reps, reduce assistance, or add load).
-- **Finishers (bag/bike) have no progression**; they're logged as time only.
-- **Wednesday's Flat Bench** carries a "2–3 reps in reserve" note on the card, but that is a label. The app's progression rule (average RIR ≥ 2) is the same as for every other lift.
+| Equipment | Increase |
+| --- | --- |
+| Barbell (pair of 2.5 lb plates) | +5 lb |
+| Dumbbells (adjustable, 5 lb steps, logged per hand) | +5 lb |
+| Cable stack | +2.5 lb |
+| Landmine (one 2.5 lb plate on the sleeve) | +2.5 lb |
 
-## Things I noticed that you may want to verify
+Each lift tracks its own weight. Lifts that carried over unchanged from the previous program kept their old weights and history.
 
-These are observations from reading the code, not facts about whether the program is good:
+## Knee check (Mon and Thu)
 
-- The +5 lb jump is fairly large for small lifts (curls, side-lying abduction, lateral work, triceps extensions). On a 20 lb lift it's a 25% jump. Whether that's a problem depends on how you load them (per-hand dumbbells vs. total).
-- Because the rule needs the **top of the range on every set**, a heavy day like 3 × 4–6 takes a while to advance when the weight is right at the edge of what you can do. That's by design, but it is slow.
-- Two sessions are labelled "Heavy" and two "More Reps", but their rep ranges are nearly identical (4–6 for the first pair of lifts on all four days). The "more reps" distinction shows up in the later pairings (e.g. Sunday's Step-Ups 8–10 versus Friday's 6–8), not in a different overall scheme.
+- **When:** at Finish, rate knee pain during the session 0–10 (required). The next morning, the Today screen asks again.
+- **Pass:** 5/10 or less during, and 0 the next morning.
+- **Fail:** above 5/10 during; any pain left the next morning; or "building", meaning rising three sessions of the same workout in a row (e.g. 2 → 3 → 4).
+- **Effects:**
+  - Above 5/10 during holds back increases on knee-loading lifts (step-up, Petersen step-up, pin squat).
+  - Pain the next morning cancels their pending increases.
+  - The next time that workout comes up, a warning says to change the knee exercise first (raise the pins, lower the step or box, or drop the load).
+
+The pain rule is a common physical therapy rule of thumb, not something sourced here; confirm it with a PT. Reading "building" as three rising sessions in a row is a judgment call.
+
+## Easy week
+
+Started by hand from the Today screen; lasts 7 days or until ended.
+
+- One set fewer per exercise (Pair A 2, others 1) and one fewer circuit round.
+- Weights pre-fill about 20% lighter, rounded to the lift's increment.
+- No increases, and easy-week weights don't replace your normal ones.
+- From 6 weeks after the last one (or after starting this program), the Today screen points out it's due. Your plan suggests every 6–8 weeks, or when a joint flares.
+
+## Exercise guides
+
+Tap **How to** on these for a diagram, setup, steps, cues and when to change it: dead bug, Petersen step-up, Copenhagen plank (short lever), decline reverse crunch, banded leg extension.

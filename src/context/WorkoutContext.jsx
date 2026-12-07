@@ -1,4 +1,4 @@
-import { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import { createContext, useContext, useState, useCallback, useRef } from 'react';
 import { WORKOUT_PROGRAM, workoutIdForDate } from '../data/workoutProgram';
 import {
   getWorkoutChoice,
@@ -12,8 +12,12 @@ import {
   getPendingAdvances,
   setPendingAdvance,
   clearPendingAdvance,
+  getEasyWeek,
+  setEasyWeek,
 } from '../utils/storage';
-import { checkProgression } from '../utils/progression';
+import { computeAdvances } from '../utils/progression';
+import { kneeLiftsToHoldBack } from '../utils/kneeCheck';
+import { easyWeekActive, finishKind, applyEasyWeek } from '../utils/sessionPlan';
 
 const ACTIVE_SESSION_KEY = 'fitness_active_session';
 
@@ -24,6 +28,9 @@ const dateKey = (d) => d.toLocaleDateString('en-CA');
 
 export function WorkoutProvider({ children }) {
   const [choice, setChoiceState] = useState(() => getWorkoutChoice());
+  const [easyWeek, setEasyWeekState] = useState(() => getEasyWeek());
+  // Rest timer: when the current rest ends (ms since epoch), or null
+  const [restEndsAt, setRestEndsAt] = useState(null);
 
   // Rehydrate active session from localStorage on load — survives page reloads & mobile unloads.
   // A session started under a workout that's since left the program moves to today's
@@ -38,6 +45,9 @@ export function WorkoutProvider({ children }) {
   });
   const [sessions, setSessions] = useState(() => getWorkoutSessions());
 
+  // The latest session, readable from callbacks without re-creating them
+  const sessionRef = useRef(activeSession);
+
   // Mirror every activeSession change to localStorage immediately
   const setActiveSession = useCallback((updater) => {
     setActiveSessionState(prev => {
@@ -47,6 +57,7 @@ export function WorkoutProvider({ children }) {
       } else {
         setItem(ACTIVE_SESSION_KEY, next);
       }
+      sessionRef.current = next;
       return next;
     });
   }, []);
@@ -64,6 +75,7 @@ export function WorkoutProvider({ children }) {
   const nextWorkout = WORKOUT_PROGRAM[nextWorkoutId];
   const nextWorkoutDay = doneToday ? 'Tomorrow' : 'Today';
   const upcomingWorkouts = [1, 2].map(i => WORKOUT_PROGRAM[workoutIdForDate(dayAt(i))]);
+  const isEasyWeek = easyWeekActive(easyWeek, now);
 
   const startWorkout = useCallback(() => {
     const session = {
@@ -77,13 +89,15 @@ export function WorkoutProvider({ children }) {
       warmUpDone: {},
       finisherDone: {},
       accessoryDone: {},
+      circuitRounds: {}, // circuitId -> rounds done
       skipReasons: {},
       lowerBackPainFlag: false,
       notes: '',
+      ...(isEasyWeek && { easyWeek: true }),
     };
     setActiveSession(session);
     return session;
-  }, [nextWorkoutId, nextWorkout]);
+  }, [nextWorkoutId, nextWorkout, isEasyWeek]);
 
   const logSet = useCallback((exerciseId, setData) => {
     setActiveSession(prev => {
@@ -92,8 +106,9 @@ export function WorkoutProvider({ children }) {
       sets[exerciseId] = [...(sets[exerciseId] || []), setData];
       return { ...prev, sets };
     });
-    // Persist last used weight and clear any pending advance (it's been acted on)
-    if (setData.weight) {
+    // Persist last used weight and clear any pending advance (it's been acted on).
+    // Easy-week weights are deliberately lighter, so they don't replace the normal weight.
+    if (setData.weight && !sessionRef.current?.easyWeek) {
       setExerciseWeight(exerciseId, setData.weight);
       clearPendingAdvance(exerciseId);
     }
@@ -131,34 +146,46 @@ export function WorkoutProvider({ children }) {
     });
   }, []);
 
-  const completeWorkout = useCallback(() => {
+  // Circuit rounds are checked off as a whole: +1 for "Round n done", -1 to undo
+  const logCircuitRound = useCallback((circuitId, delta = 1) => {
     setActiveSession(prev => {
       if (!prev) return prev;
-      const completed = { ...prev, status: 'completed', endTime: new Date().toISOString() };
+      const current = prev.circuitRounds?.[circuitId] || 0;
+      return { ...prev, circuitRounds: { ...prev.circuitRounds, [circuitId]: Math.max(0, current + delta) } };
+    });
+  }, []);
+
+  /**
+   * Save the session as completed.
+   *   kneePain — 0–10 rating on knee-check days (holds back knee lifts if above 5)
+   * Records what it counts as (full / minimum / partial) and stores the next
+   * suggested weight for every lift that met its progression rule.
+   */
+  const completeWorkout = useCallback(({ kneePain } = {}) => {
+    setRestEndsAt(null);
+    setActiveSession(prev => {
+      if (!prev) return prev;
+      const program = WORKOUT_PROGRAM[prev.workoutId];
+      const workout = program && prev.easyWeek ? applyEasyWeek(program) : program;
+      const completed = {
+        ...prev,
+        status: 'completed',
+        endTime: new Date().toISOString(),
+        ...(workout && { finish: finishKind(workout, prev) }),
+        ...(typeof kneePain === 'number' && { kneePain }),
+      };
       saveWorkoutSession(completed);
       setSessions(getWorkoutSessions());
 
-      // Check each exercise for progression and store pending advances (+5 lbs)
-      const workout = WORKOUT_PROGRAM[prev.workoutId];
-      if (workout) {
-        const allExercises = workout.supersets.flatMap(ss => ss.exercises);
-        const weights = getExerciseWeights();
-        allExercises.forEach(exercise => {
-          const setsLogged = prev.sets?.[exercise.id] || [];
-          if (checkProgression(exercise, setsLogged) === 'advance') {
-            const lastW = weights[exercise.id];
-            if (lastW) {
-              setPendingAdvance(exercise.id, lastW + 5);
-            }
-          }
-        });
-      }
+      const advances = computeAdvances(workout, completed, getExerciseWeights());
+      Object.entries(advances).forEach(([id, weight]) => setPendingAdvance(id, weight));
 
       return null;
     });
   }, []);
 
   const endWorkoutEarly = useCallback((skipData) => {
+    setRestEndsAt(null);
     setActiveSession(prev => {
       if (!prev) return prev;
       const incomplete = {
@@ -174,8 +201,23 @@ export function WorkoutProvider({ children }) {
   }, []);
 
   /**
+   * Next-morning knee answer for a saved session. Any pain left in the morning
+   * cancels pending increases on that workout's knee-loading lifts.
+   */
+  const saveKneeMorning = useCallback((sessionId, value) => {
+    const all = getWorkoutSessions();
+    const s = all.find(x => x.id === sessionId);
+    if (!s) return;
+    saveWorkoutSession({ ...s, kneeMorning: { value, date: new Date().toISOString() } });
+    if (value > 0) {
+      kneeLiftsToHoldBack(WORKOUT_PROGRAM[s.workoutId]).forEach(id => clearPendingAdvance(id));
+    }
+    setSessions(getWorkoutSessions());
+  }, []);
+
+  /**
    * Returns the pre-fill weight for an exercise.
-   * Priority: pending advance (+5 suggestion) > last logged weight > null
+   * Priority: pending advance (next increase) > last logged weight > null
    */
   const getLastWeight = useCallback((exerciseId) => {
     const advances = getPendingAdvances();
@@ -204,6 +246,26 @@ export function WorkoutProvider({ children }) {
     });
   }, []);
 
+  // Easy week: 7 days from today, or ended early
+  const startEasyWeek = useCallback(() => {
+    const state = { startDate: dateKey(new Date()) };
+    setEasyWeek(state);
+    setEasyWeekState(state);
+  }, []);
+
+  const endEasyWeek = useCallback(() => {
+    setEasyWeekState(prev => {
+      if (!prev) return prev;
+      const state = { ...prev, endedDate: dateKey(new Date()) };
+      setEasyWeek(state);
+      return state;
+    });
+  }, []);
+
+  const startRest = useCallback((seconds) => setRestEndsAt(Date.now() + seconds * 1000), []);
+  const adjustRest = useCallback((seconds) => setRestEndsAt(t => (t ? t + seconds * 1000 : t)), []);
+  const cancelRest = useCallback(() => setRestEndsAt(null), []);
+
   return (
     <WorkoutContext.Provider value={{
       nextWorkout,
@@ -218,11 +280,21 @@ export function WorkoutProvider({ children }) {
       logWarmUp,
       logFinisher,
       logAccessory,
+      logCircuitRound,
       completeWorkout,
       endWorkoutEarly,
+      saveKneeMorning,
       getLastWeight,
       selectNextWorkout,
       switchSessionWorkout,
+      easyWeek,
+      isEasyWeek,
+      startEasyWeek,
+      endEasyWeek,
+      restEndsAt,
+      startRest,
+      adjustRest,
+      cancelRest,
     }}>
       {children}
     </WorkoutContext.Provider>

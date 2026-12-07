@@ -11,7 +11,7 @@ const minutesIn = (note) => {
   return m ? parseInt(m[1]) : null;
 };
 
-export default function FinisherSection({ finisher }) {
+export default function FinisherSection({ finisher, pickOne = false }) {
   const { activeSession, logFinisher } = useWorkout();
   const done = activeSession?.finisherDone || {};
   const [durations, setDurations] = useState({});
@@ -22,7 +22,7 @@ export default function FinisherSection({ finisher }) {
   return (
     <section className="bg-bench border border-seam rounded-card overflow-hidden">
       <div className="px-4 pt-4 pb-2">
-        <SectionLabel>Cardio</SectionLabel>
+        <SectionLabel>{pickOne ? 'Pick one' : 'Finisher'}</SectionLabel>
       </div>
       <div className="divide-y divide-seam">
         {finisher.map(exercise => {

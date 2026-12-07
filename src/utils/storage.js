@@ -17,6 +17,7 @@ const KEYS = {
   PENDING_ADVANCES: 'fitness_pending_advances',
   WATER_LOG: 'fitness_water_log',
   DAILY_SUMMARIES: 'fitness_daily_summaries',
+  EASY_WEEK: 'fitness_easy_week',
 };
 
 export function getItem(key) {
@@ -293,4 +294,15 @@ export function logWeightForDate(dateStr, weightLbs) {
     log.push({ id: `w_${Date.now()}`, date: dateStr, weight: weightLbs, loggedAt: new Date().toISOString() });
   }
   setItem(KEYS.WEIGHT_LOG, log);
+}
+
+// ── Easy week ─────────────────────────────────────────────────────────────────
+// { startDate: 'YYYY-MM-DD', endedDate?: 'YYYY-MM-DD' } — see src/utils/sessionPlan.js
+
+export function getEasyWeek() {
+  return getItem(KEYS.EASY_WEEK);
+}
+
+export function setEasyWeek(state) {
+  setItem(KEYS.EASY_WEEK, state);
 }

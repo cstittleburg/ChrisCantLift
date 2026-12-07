@@ -68,7 +68,7 @@ export default function ProgramEditor({ onClose }) {
                 className="w-full flex items-center justify-between px-4 py-3"
               >
                 <div className="flex items-center gap-3">
-                  <span className="text-lg font-black text-ash w-12">{workoutId}</span>
+                  <span className="text-lg font-black text-ash w-12">{workout.day}</span>
                   <div className="text-left">
                     <p className="font-bold text-chalk text-sm">{workout.name}</p>
                     {overriddenCount > 0 && (
