@@ -126,6 +126,64 @@ describe('workout session', () => {
     expect(screen.queryByRole('timer')).toBeNull();
   });
 
+  // The next set starts from the set just logged: set 2 copies set 1, set 3 copies set 2.
+  const pickRir = (n) =>
+    fireEvent.click(within(screen.getByRole('group', { name: 'Reps left in tank (RIR)' })).getByRole('button', { name: String(n) }));
+
+  test('set 2 starts with set 1\'s weight and reps, even with the pair partner logged in between', () => {
+    store('fitness_exercise_weights', { 'rack-rdl-mon': 125 });
+    activeSession('LOWER_A');
+    renderAt(MON);
+    // RDL set 1: 135 x 6 (below the 8-rep top of the range)
+    fireEvent.change(screen.getByLabelText('Weight · lbs'), { target: { value: '135' } });
+    fireEvent.change(screen.getByLabelText('Reps'), { target: { value: '6' } });
+    pickRir(2);
+    fireEvent.click(screen.getByRole('button', { name: /Log set 1 of 3/ }));
+    // Dead bug's turn, then back to RDL
+    fireEvent.change(screen.getByLabelText('Weight · lbs'), { target: { value: '10' } });
+    pickRir(2);
+    fireEvent.click(screen.getByRole('button', { name: /Log set 1 of 3/ }));
+    expect(screen.getByRole('button', { name: /Log set 2 of 3/ })).toBeTruthy();
+    expect(screen.getByLabelText('Weight · lbs').value).toBe('135');
+    expect(screen.getByLabelText('Reps').value).toBe('6');
+  });
+
+  test('a card that stays open between sets also copies the last set', () => {
+    activeSession('SHORT_2');
+    renderAt(new Date(2026, 11, 12, 10)); // Saturday: Jefferson curl is on its own
+    fireEvent.change(screen.getByLabelText('Weight · lbs'), { target: { value: '20' } });
+    fireEvent.change(screen.getByLabelText('Reps'), { target: { value: '7' } });
+    pickRir(3);
+    fireEvent.click(screen.getByRole('button', { name: /Log set 1 of 2/ }));
+    expect(screen.getByRole('button', { name: /Log set 2 of 2/ })).toBeTruthy();
+    expect(screen.getByLabelText('Weight · lbs').value).toBe('20');
+    expect(screen.getByLabelText('Reps').value).toBe('7');
+  });
+
+  test('reopening mid-workout: set 3 copies set 2, and RIR is left blank to rate fresh', () => {
+    activeSession('LOWER_A', { sets: {
+      'rack-rdl-mon': [{ weight: 135, reps: 6, rir: 2, setNumber: 1 }, { weight: 140, reps: 5, rir: 1, setNumber: 2 }],
+      'dead-bug-mon': [{ weight: 10, reps: 8, rir: 2, setNumber: 1 }, { weight: 10, reps: 8, rir: 2, setNumber: 2 }],
+    } });
+    renderAt(MON);
+    expect(screen.getByRole('button', { name: /Log set 3 of 3/ })).toBeTruthy();
+    expect(screen.getByLabelText('Weight · lbs').value).toBe('140');
+    expect(screen.getByLabelText('Reps').value).toBe('5');
+    const rirButtons = within(screen.getByRole('group', { name: 'Reps left in tank (RIR)' })).getAllByRole('button');
+    expect(rirButtons.every(b => b.getAttribute('aria-pressed') === 'false')).toBe(true);
+  });
+
+  test('easy week: a weight changed on set 1 carries to set 2 instead of the suggested lighter weight', () => {
+    store('fitness_exercise_weights', { 'rack-rdl-mon': 135 }); // suggests 110 in easy week
+    activeSession('LOWER_A', { easyWeek: true, sets: {
+      'rack-rdl-mon': [{ weight: 100, reps: 8, rir: 3, setNumber: 1 }],
+      'dead-bug-mon': [{ weight: 10, reps: 8, rir: 3, setNumber: 1 }],
+    } });
+    renderAt(MON);
+    expect(screen.getByRole('button', { name: /Log set 2 of 2/ })).toBeTruthy();
+    expect(screen.getByLabelText('Weight · lbs').value).toBe('100');
+  });
+
   test('suitcase hold logs weight and seconds, not reps', () => {
     activeSession('LOWER_B', { sets: { 'pin-squat-high-thu': [{ weight: 135, reps: 8, rir: 2 }] } });
     renderAt(THU);

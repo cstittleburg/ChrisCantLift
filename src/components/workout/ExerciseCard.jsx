@@ -87,12 +87,18 @@ function LoggingCard({ exercise }) {
   const step = exercise.increment ?? 5;
   const easyWeek = !!activeSession?.easyWeek;
 
-  const [input, setInput] = useState({ reps: repsDefault, weight: '', rir: '' });
+  const setsLogged = activeSession?.sets?.[exercise.id] || [];
+  // The next set starts from the set just logged (set 2 copies set 1, set 3 copies set 2).
+  // Read from the saved session because in a pair this card closes and reopens between sets.
+  const lastCount = setsLogged[setsLogged.length - 1]?.[countKey];
+  const startCount = lastCount != null ? String(lastCount) : repsDefault;
+
+  // RIR is never copied: it is rated fresh for every set
+  const [input, setInput] = useState({ reps: startCount, weight: '', rir: '' });
   const [error, setError] = useState('');
   const [editingIdx, setEditingIdx] = useState(null);
   const [editInput, setEditInput] = useState({ reps: '', weight: '', rir: '' });
 
-  const setsLogged = activeSession?.sets?.[exercise.id] || [];
   const storedWeight = hasWeight ? getLastWeight(exercise.id) : null;
   // Easy week pre-fills about 20% lighter and shows the normal weight for reference
   const lastWeight = easyWeek ? easyWeekWeight(storedWeight, step) : storedWeight;
@@ -134,8 +140,8 @@ function LoggingCard({ exercise }) {
       setNumber: setsLogged.length + 1,
       timestamp: Date.now(),
     });
-    // Keep weight; reset reps to the target and clear RIR for the next set
-    setInput(p => ({ ...p, reps: repsDefault, rir: '' }));
+    // Keep weight and reps for the next set; clear RIR
+    setInput(p => ({ ...p, reps: String(count), rir: '' }));
   };
 
   // Track which weights have already earned a PR badge this session (dedup)
