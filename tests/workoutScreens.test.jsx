@@ -236,6 +236,44 @@ describe('circuits (Wednesday)', () => {
   });
 });
 
+describe('cardio finisher', () => {
+  const TUE = new Date(2026, 11, 8, 10);
+
+  test('type minutes on any mix of the four lines; clearing a box removes it', () => {
+    activeSession('UPPER_A');
+    renderAt(TUE);
+    expect(screen.getByText('Plan: 10 min easy bike')).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Bike HIIT minutes'), { target: { value: '12' } });
+    fireEvent.change(screen.getByLabelText('Boxing easy minutes'), { target: { value: '20' } });
+    expect(read('fitness_active_session').finisherDone).toEqual({
+      'bike-hiit-tue': { done: true, duration: 12 },
+      'boxing-easy-tue': { done: true, duration: 20 },
+    });
+    expect(screen.getByLabelText('Boxing easy minutes').value).toBe('20');
+    fireEvent.change(screen.getByLabelText('Bike HIIT minutes'), { target: { value: '' } });
+    expect(read('fitness_active_session').finisherDone).toEqual({ 'boxing-easy-tue': { done: true, duration: 20 } });
+    expect(screen.getByLabelText('Bike HIIT minutes').value).toBe('');
+  });
+
+  test('Today describes Sunday as a free choice', () => {
+    renderAt(new Date(2026, 11, 13, 10));
+    expect(screen.getByText('Cardio, yoga video or walk — pick one, 20–30 min')).toBeTruthy();
+  });
+
+  test('Sunday has yoga and walk boxes too, and any minutes logged make it a full day', () => {
+    activeSession('SHORT_3');
+    renderAt(new Date(2026, 11, 13, 10));
+    for (const name of ['Bike easy', 'Bike HIIT', 'Boxing easy', 'Boxing HIIT', 'Yoga video', 'Walk']) {
+      expect(screen.getByLabelText(`${name} minutes`)).toBeTruthy();
+    }
+    fireEvent.change(screen.getByLabelText('Walk minutes'), { target: { value: '25' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Save workout' }));
+    const saved = read('fitness_workout_sessions')[0];
+    expect([saved.finish, saved.finisherDone]).toEqual(['full', { 'walk-sun': { done: true, duration: 25 } }]);
+  });
+});
+
 describe('finishing', () => {
   const pairA = {
     'rack-rdl-mon': sets(3, { weight: 135, reps: 8, rir: 2 }),

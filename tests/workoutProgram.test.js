@@ -6,6 +6,7 @@ import {
 import { getExerciseGuide } from '../src/data/exerciseGuides.js';
 
 const LIFT_DAYS = ['LOWER_A', 'UPPER_A', 'LOWER_B', 'UPPER_B'];
+const CARDIO_LINES = ['Bike easy', 'Bike HIIT', 'Boxing easy', 'Boxing HIIT'];
 const pairExercises = (w) => w.supersets.flatMap(ss => ss.exercises);
 const circuitExercises = (w) => (w.circuits || []).flatMap(c => c.exercises);
 const allExercises = (w) => [
@@ -132,7 +133,8 @@ describe('short days', () => {
       ['Dead bug', '8 each side'],
       ['Suitcase hold, heavy DB', '30 s each side'],
     ]);
-    expect(w.finisher.map(f => f.name)).toEqual(['Heavy bag']);
+    expect(w.finisher.map(f => f.name)).toEqual(CARDIO_LINES);
+    expect(w.cardioNote).toBe('heavy bag 15–20 min · 3-min rounds, 1 min off');
   });
 
   test('Sat: two rounds of the knee and hip circuit, optional Jefferson curl, then yoga', () => {
@@ -149,7 +151,7 @@ describe('short days', () => {
     const [jc] = w.supersets[0].exercises;
     expect(jc.name).toBe('Jefferson curl');
     expect([jc.sets, jc.repsMin, jc.repsTarget, jc.optional]).toEqual([2, 6, 8, true]);
-    expect(w.finisher.map(f => f.name)).toEqual(['Yoga']);
+    expect(w.finisher.map(f => f.name)).toEqual([...CARDIO_LINES, 'Yoga']);
   });
 
   test('Sun: no lifting, pick one of yoga, bike or walk', () => {
@@ -157,7 +159,8 @@ describe('short days', () => {
     expect(w.supersets).toEqual([]);
     expect(w.circuits || []).toEqual([]);
     expect(w.pickOneFinisher).toBe(true);
-    expect(w.finisher.map(f => f.name)).toEqual(['Yoga video', 'Easy bike', 'Walk']);
+    expect(w.finisher.map(f => f.name)).toEqual([...CARDIO_LINES, 'Yoga video', 'Walk']);
+    expect(w.cardioNote).toBe('pick one, 20–30 min');
   });
 });
 
@@ -168,11 +171,20 @@ describe('how every session runs', () => {
     }
   });
 
-  test('lifting days add warm-up sets before Pair A and end with 10 min easy bike', () => {
+  test('lifting days add warm-up sets before Pair A and suggest 10 min easy bike to finish', () => {
     for (const id of LIFT_DAYS) {
       const w = WORKOUT_PROGRAM[id];
       expect(w.warmUp.map(e => e.name)).toContain('Warm-up sets');
-      expect(w.finisher.map(f => [f.name, f.note])).toEqual([['Bike', '10 min easy']]);
+      expect(w.finisher.map(f => f.name)).toEqual(CARDIO_LINES);
+      expect(w.cardioNote).toBe('10 min easy bike');
+    }
+  });
+
+  test('every day offers the same four cardio lines, logged in minutes', () => {
+    for (const id of PROGRAM_SEQUENCE) {
+      const cardio = WORKOUT_PROGRAM[id].finisher.slice(0, 4);
+      expect(cardio.map(f => f.name), id).toEqual(CARDIO_LINES);
+      expect(cardio.every(f => f.type === EXERCISE_TYPE.TIMED), id).toBe(true);
     }
   });
 
@@ -285,6 +297,14 @@ describe('IDs, history and carried-over weights', () => {
     'flat-bench-wed', 't-bar-row-wed', 'wed-cardio',
     'incline-db-curl-thu', 'oh-cable-tricep-ext-thu', 'copenhagen-plank-thu', 'thu-cardio',
   ];
+
+  // Finisher IDs from the first Dec 2026 version, replaced by the cardio lines
+  test.each([
+    ['bike-finish-mon', 'Bike'], ['bike-finish-tue', 'Bike'], ['bike-finish-thu', 'Bike'], ['bike-finish-fri', 'Bike'],
+    ['heavy-bag-wed', 'Heavy bag'], ['bike-sun', 'Easy bike'],
+  ])('replaced finisher %s keeps its name for history', (id, name) => {
+    expect(RETIRED_EXERCISES[id]).toBe(name);
+  });
 
   test('every exercise from the previous program is still in the program or in RETIRED_EXERCISES', () => {
     const current = new Set(PROGRAM_SEQUENCE.flatMap(id => allExercises(WORKOUT_PROGRAM[id]).map(e => e.id)));

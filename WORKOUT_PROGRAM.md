@@ -14,7 +14,7 @@
 4. **Sets:** Pair A gets 3 sets; Pairs B, C and D get 2.
 5. **Effort:** main lifts stop at 2 reps in reserve (RIR); accessories can go to 1 RIR.
 6. **Minimum workout:** bike + Pair A. Finishing with only Pair A done saves as "Minimum" and counts as done.
-7. **Finisher:** bike 10 min easy on lifting days.
+7. **Finisher:** every day has four cardio lines (Bike easy, Bike HIIT, Boxing easy, Boxing HIIT). Type minutes on any mix of them; an empty box isn't logged. Saturday adds Yoga, and Sunday adds Yoga video and Walk. The day's plan suggestion shows above them (10 min easy bike on lifting days).
 
 ## Mon — Lower A (hinge and glutes)
 
@@ -44,7 +44,7 @@
 
 ## Wed — Short 1 (bag, shoulders, core)
 
-Bike 5 min, then **2 rounds** (rest about 60 s), then heavy bag 15–20 min in 3-minute rounds with 1 minute off. Rounds are checked off, not logged set by set.
+Bike 5 min, then **2 rounds** (rest about 60 s), then the finisher. The plan suggests heavy bag 15–20 min in 3-minute rounds with 1 minute off. Rounds are checked off, not logged set by set.
 
 | Circuit exercise | Per round |
 | --- | --- |
@@ -81,7 +81,7 @@ Bike 5 min, then **2 rounds** (rest about 60 s), then heavy bag 15–20 min in 3
 
 ## Sat — Short 2 (knees, hips, yoga)
 
-Bike 5 min, then **2 rounds**, then optional Jefferson curl, then yoga 15–20 min (forward bends and twists; skip deep backbends).
+Bike 5 min, then **2 rounds**, then optional Jefferson curl, then the finisher, which includes yoga 15–20 min (forward bends and twists; skip deep backbends).
 
 | Circuit exercise | Per round |
 | --- | --- |
@@ -94,7 +94,7 @@ Bike 5 min, then **2 rounds**, then optional Jefferson curl, then yoga 15–20 m
 
 ## Sun — Short 3 (easy)
 
-20–30 minutes of one: yoga video, easy bike or a walk. No lifting.
+20–30 minutes of one: any cardio line, yoga video or a walk. No lifting. Logging minutes on any line counts the day as done.
 
 ---
 

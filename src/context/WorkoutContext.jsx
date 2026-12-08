@@ -132,10 +132,14 @@ export function WorkoutProvider({ children }) {
     });
   }, []);
 
+  // data null removes the entry (a cleared minutes box)
   const logFinisher = useCallback((exerciseId, data) => {
     setActiveSession(prev => {
       if (!prev) return prev;
-      return { ...prev, finisherDone: { ...prev.finisherDone, [exerciseId]: data } };
+      const finisherDone = { ...prev.finisherDone };
+      if (data) finisherDone[exerciseId] = data;
+      else delete finisherDone[exerciseId];
+      return { ...prev, finisherDone };
     });
   }, []);
 

@@ -60,6 +60,7 @@ describe('finishKind: what a finished session counts as', () => {
   });
   test('Sunday: full when any one activity is logged', () => {
     expect(finishKind(WORKOUT_PROGRAM.SHORT_3, { sets: {}, finisherDone: { 'walk-sun': { done: true, duration: 25 } } })).toBe('full');
+    expect(finishKind(WORKOUT_PROGRAM.SHORT_3, { sets: {}, finisherDone: { 'boxing-hiit-sun': { done: true, duration: 15 } } })).toBe('full');
     expect(finishKind(WORKOUT_PROGRAM.SHORT_3, { sets: {}, finisherDone: {} })).toBe('partial');
   });
 });

@@ -26,3 +26,24 @@ test('a saved Lower B shows holds in seconds, the minimum badge, easy week and k
   fireEvent.click(screen.getByRole('button', { name: /Thu — Lower B/ }));
   expect(screen.getByText('70 lb · 30 s')).toBeTruthy();
 });
+
+test('cardio minutes show on saved sessions, old finisher IDs included', () => {
+  localStorage.setItem('fitness_workout_sessions', JSON.stringify([
+    {
+      id: 's2', workoutId: 'UPPER_A', workoutName: 'Tue — Upper A', status: 'completed',
+      startTime: new Date(2026, 11, 8, 18).toISOString(), endTime: new Date(2026, 11, 8, 19).toISOString(),
+      sets: {}, finisherDone: { 'bike-hiit-tue': { done: true, duration: 12 }, 'boxing-easy-tue': { done: true, duration: 20 } },
+    },
+    {
+      id: 's1', workoutId: 'LOWER_A', workoutName: 'Mon — Lower A', status: 'completed',
+      startTime: new Date(2026, 11, 7, 18).toISOString(), endTime: new Date(2026, 11, 7, 19).toISOString(),
+      sets: {}, finisherDone: { 'bike-finish-mon': { done: true, duration: 10 } },
+    },
+  ]));
+  render(<HistoryTab />);
+  fireEvent.click(screen.getByRole('button', { name: /Tue — Upper A/ }));
+  expect(screen.getByText('Bike HIIT · 12 min')).toBeTruthy();
+  expect(screen.getByText('Boxing easy · 20 min')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: /Mon — Lower A/ }));
+  expect(screen.getByText('Bike · 10 min')).toBeTruthy();
+});

@@ -148,7 +148,7 @@ export default function WorkoutSession() {
           <AccessorySection exercises={workout.accessory} />
         )}
 
-        <FinisherSection finisher={workout.finisher} pickOne={workout.pickOneFinisher} />
+        <FinisherSection finisher={workout.finisher} note={workout.cardioNote} />
       </div>
 
       <RestTimer />

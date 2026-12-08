@@ -17,6 +17,10 @@
 //   progression                 'standard' | 'strict' | 'none' (see src/utils/progression.js)
 //   kneeLoad                    a failed knee check holds back this lift's increase
 //   optional                    skippable; doesn't count against finishing the session
+//
+// Workout fields:
+//   finisher     the cardio lines (same four every day) plus any day-specific extras; logged in minutes
+//   cardioNote   what the plan suggests for the finisher; shown as "Plan: ..."
 
 export const PROGRAM_SEQUENCE = ['LOWER_A', 'UPPER_A', 'SHORT_1', 'LOWER_B', 'UPPER_B', 'SHORT_2', 'SHORT_3'];
 
@@ -45,7 +49,14 @@ const pair = (letter, exercises) => ({ id: `ss-${letter.toLowerCase()}`, label: 
 
 const bikeStart = (day) => ({ id: `bike-start-${day}`, name: 'Bike, 5 min easy', note: "This is the warm-up. Once you're pedaling, the session has started." });
 const warmUpSets = (day) => ({ id: `warmup-sets-${day}`, name: 'Warm-up sets', note: '2–3 lighter sets of A1 before its first working set' });
-const bikeFinish = (day) => [{ id: `bike-finish-${day}`, name: 'Bike', type: T, note: '10 min easy' }];
+
+// The same four cardio lines every day: log minutes on any mix of them.
+// IDs end in the day like every other exercise, so each stays unique across the week.
+const CARDIO = [['bike-easy', 'Bike easy'], ['bike-hiit', 'Bike HIIT'], ['boxing-easy', 'Boxing easy'], ['boxing-hiit', 'Boxing HIIT']];
+const cardio = (day, extras = []) => [
+  ...CARDIO.map(([id, name]) => ({ id: `${id}-${day}`, name, type: T })),
+  ...extras,
+];
 
 export const WORKOUT_PROGRAM = {
   LOWER_A: {
@@ -76,7 +87,8 @@ export const WORKOUT_PROGRAM = {
         lift('standing-plate-twist-fri', 'Standing plate twist, light', 2, undefined, 8, { note: 'each side', progression: 'none', cue: "Mobility for the tight area above the pelvis; don't add weight." }),
       ]),
     ],
-    finisher: bikeFinish('mon'),
+    cardioNote: '10 min easy bike',
+    finisher: cardio('mon'),
   },
 
   UPPER_A: {
@@ -106,7 +118,8 @@ export const WORKOUT_PROGRAM = {
         lift('face-pull-tue', 'Face pull', 2, 12, 15, { increment: 2.5, cue: 'Rope, high pulley. Pull toward the forehead, thumbs turning back.' }),
       ]),
     ],
-    finisher: bikeFinish('tue'),
+    cardioNote: '10 min easy bike',
+    finisher: cardio('tue'),
   },
 
   SHORT_1: {
@@ -133,9 +146,8 @@ export const WORKOUT_PROGRAM = {
         ],
       },
     ],
-    finisher: [
-      { id: 'heavy-bag-wed', name: 'Heavy bag', type: T, note: '15–20 min · 3-min rounds, 1 min off' },
-    ],
+    cardioNote: 'heavy bag 15–20 min · 3-min rounds, 1 min off',
+    finisher: cardio('wed'),
   },
 
   LOWER_B: {
@@ -166,7 +178,8 @@ export const WORKOUT_PROGRAM = {
         repsOnly('banded-lateral-walk-thu', 'Banded lateral walk', 2, undefined, 12, { note: 'steps each way', cue: 'Band around the knees; knees stay out over the toes.' }),
       ]),
     ],
-    finisher: bikeFinish('thu'),
+    cardioNote: '10 min easy bike',
+    finisher: cardio('thu'),
   },
 
   UPPER_B: {
@@ -196,7 +209,8 @@ export const WORKOUT_PROGRAM = {
         lift('face-pull-fri', 'Face pull', 2, 12, 15, { increment: 2.5, cue: 'Rope, high pulley. Pull toward the forehead, thumbs turning back.' }),
       ]),
     ],
-    finisher: bikeFinish('fri'),
+    cardioNote: '10 min easy bike',
+    finisher: cardio('fri'),
   },
 
   SHORT_2: {
@@ -232,9 +246,9 @@ export const WORKOUT_PROGRAM = {
         ],
       },
     ],
-    finisher: [
+    finisher: cardio('sat', [
       { id: 'yoga-sat', name: 'Yoga', type: T, note: '15–20 min · forward bends and twists; skip deep backbends' },
-    ],
+    ]),
   },
 
   SHORT_3: {
@@ -247,11 +261,11 @@ export const WORKOUT_PROGRAM = {
     focus: 'short',
     supersets: [],
     pickOneFinisher: true,
-    finisher: [
-      { id: 'yoga-sun', name: 'Yoga video', type: T, note: '20–30 min' },
-      { id: 'bike-sun', name: 'Easy bike', type: T, note: '20–30 min' },
-      { id: 'walk-sun', name: 'Walk', type: T, note: '20–30 min' },
-    ],
+    cardioNote: 'pick one, 20–30 min',
+    finisher: cardio('sun', [
+      { id: 'yoga-sun', name: 'Yoga video', type: T },
+      { id: 'walk-sun', name: 'Walk', type: T },
+    ]),
   },
 };
 
@@ -370,4 +384,11 @@ export const RETIRED_EXERCISES = {
   'tue-cardio': 'Bag or Bike',
   'wed-cardio': 'Bag or Bike',
   'thu-cardio': 'Bag or Bike',
+  // First Dec 2026 finishers, replaced by the four cardio lines
+  'bike-finish-mon': 'Bike',
+  'bike-finish-tue': 'Bike',
+  'bike-finish-thu': 'Bike',
+  'bike-finish-fri': 'Bike',
+  'heavy-bag-wed': 'Heavy bag',
+  'bike-sun': 'Easy bike',
 };

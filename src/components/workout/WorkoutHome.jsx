@@ -18,6 +18,13 @@ import { easyWeekEndDate, weeksSinceEasyWeek } from '../../utils/sessionPlan';
 export const bodyPartOf = (workout) =>
   (workout.name.split('— ')[1] || workout.type || '').replace(/\s*\(.*\)\s*/, '').trim();
 
+// "Cardio, yoga video or walk — pick one, 20–30 min". The first four finisher lines are the cardio lines.
+function pickOneLine(workout) {
+  const choices = ['Cardio', ...workout.finisher.slice(4).map(f => f.name.toLowerCase())];
+  const list = choices.length > 1 ? `${choices.slice(0, -1).join(', ')} or ${choices[choices.length - 1]}` : choices[0];
+  return workout.cardioNote ? `${list} — ${workout.cardioNote}` : list;
+}
+
 export default function WorkoutHome() {
   const {
     nextWorkout, nextWorkoutDay, upcomingWorkouts, sessions, startWorkout, selectNextWorkout,
@@ -116,7 +123,7 @@ export default function WorkoutHome() {
               </li>
             ))}
             {nextWorkout.pickOneFinisher && (
-              <li className="text-sm text-chalk">{nextWorkout.finisher.map(f => f.name).join(' · ')} — {nextWorkout.finisher[0].note}</li>
+              <li className="text-sm text-chalk">{pickOneLine(nextWorkout)}</li>
             )}
             {nextWorkout.supersets.map((ss) => (
               <li key={ss.id} className="flex gap-3 text-sm text-chalk">

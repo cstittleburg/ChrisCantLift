@@ -140,6 +140,22 @@ function SessionCard({ session }) {
             );
           })}
 
+          {/* Finisher minutes (cardio, yoga, walk) */}
+          {Object.values(session.finisherDone || {}).some(Boolean) && (
+            <div>
+              <p className="text-xs font-semibold text-dust mb-1">Finisher</p>
+              <div className="flex flex-wrap gap-2">
+                {Object.entries(session.finisherDone).filter(([, f]) => f).map(([id, f]) => (
+                  <div key={id} className="bg-plate rounded-lg px-3 py-1.5 text-xs">
+                    <span className="text-chalk font-semibold">
+                      {`${getAllExercisesMap()[id] || id}${f.duration ? ` · ${f.duration} min` : ''}`}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Skip data */}
           {session.skipData && (
             <div className="bg-brass-deep border border-brass-edge rounded-xl p-3">
