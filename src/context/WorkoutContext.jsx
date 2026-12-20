@@ -29,8 +29,6 @@ const dateKey = (d) => d.toLocaleDateString('en-CA');
 export function WorkoutProvider({ children }) {
   const [choice, setChoiceState] = useState(() => getWorkoutChoice());
   const [easyWeek, setEasyWeekState] = useState(() => getEasyWeek());
-  // Rest timer: when the current rest ends (ms since epoch), or null
-  const [restEndsAt, setRestEndsAt] = useState(null);
 
   // Rehydrate active session from localStorage on load — survives page reloads & mobile unloads.
   // A session started under a workout that's since left the program moves to today's
@@ -162,7 +160,6 @@ export function WorkoutProvider({ children }) {
    * suggested weight for every lift that met its progression rule.
    */
   const completeWorkout = useCallback(({ kneePain } = {}) => {
-    setRestEndsAt(null);
     setActiveSession(prev => {
       if (!prev) return prev;
       const program = WORKOUT_PROGRAM[prev.workoutId];
@@ -185,7 +182,6 @@ export function WorkoutProvider({ children }) {
   }, []);
 
   const endWorkoutEarly = useCallback((skipData) => {
-    setRestEndsAt(null);
     setActiveSession(prev => {
       if (!prev) return prev;
       const incomplete = {
@@ -262,9 +258,6 @@ export function WorkoutProvider({ children }) {
     });
   }, []);
 
-  const startRest = useCallback((seconds) => setRestEndsAt(Date.now() + seconds * 1000), []);
-  const adjustRest = useCallback((seconds) => setRestEndsAt(t => (t ? t + seconds * 1000 : t)), []);
-  const cancelRest = useCallback(() => setRestEndsAt(null), []);
 
   return (
     <WorkoutContext.Provider value={{
@@ -291,10 +284,6 @@ export function WorkoutProvider({ children }) {
       isEasyWeek,
       startEasyWeek,
       endEasyWeek,
-      restEndsAt,
-      startRest,
-      adjustRest,
-      cancelRest,
     }}>
       {children}
     </WorkoutContext.Provider>

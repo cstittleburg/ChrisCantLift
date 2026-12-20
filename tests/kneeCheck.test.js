@@ -83,6 +83,7 @@ describe('kneeWarningFor: shown when starting the same workout again', () => {
 
 describe('kneeLiftsToHoldBack: pending increases to cancel after a bad morning', () => {
   test('returns the knee-loading lifts of that workout', () => {
-    expect(kneeLiftsToHoldBack(WORKOUT_PROGRAM.LOWER_A).sort()).toEqual(['petersen-step-up-mon', 'step-up-fri']);
+    expect(kneeLiftsToHoldBack(WORKOUT_PROGRAM.LOWER_A).sort()).toEqual(['bowflex-leg-extension-mon', 'petersen-step-up-mon', 'step-up-fri']);
+    expect(kneeLiftsToHoldBack(WORKOUT_PROGRAM.LOWER_B).sort()).toEqual(['petersen-step-up-thu', 'pin-squat-high-thu', 'somersault-squat-thu']);
   });
 });

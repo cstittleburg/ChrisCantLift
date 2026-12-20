@@ -5,7 +5,6 @@ import SupersetGroup from './SupersetGroup';
 import AccessorySection from './AccessorySection';
 import FinisherSection from './FinisherSection';
 import CircuitSection from './CircuitSection';
-import RestTimer from './RestTimer';
 import EndWorkoutModal from './EndWorkoutModal';
 import { WorkoutPickerModal, bodyPartOf } from './WorkoutHome';
 import { Check, RefreshCw, MoreHorizontal, LogOut, AlertTriangle, Feather } from 'lucide-react';
@@ -104,7 +103,7 @@ export default function WorkoutSession() {
           <div
             className="h-1.5 bg-plate rounded-full overflow-hidden"
             role="img"
-            aria-label={`${done} of ${total} sets logged`}
+            aria-label={`${done} of ${total} ${unit} done`}
           >
             <div className="h-full bg-orange rounded-full transition-all" style={{ width: `${pct}%` }} />
           </div>
@@ -150,8 +149,6 @@ export default function WorkoutSession() {
 
         <FinisherSection finisher={workout.finisher} pickOne={workout.pickOneFinisher} />
       </div>
-
-      <RestTimer />
 
       {/* "⋯" menu: switch workout / end early */}
       {showMenu && (

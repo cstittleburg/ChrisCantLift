@@ -35,9 +35,14 @@ export default function WorkoutHome() {
 
   const liftCount = nextWorkout.supersets.reduce((n, ss) => n + ss.exercises.length, 0) + (nextWorkout.accessory?.length || 0);
   const circuit = nextWorkout.circuits?.[0];
-  const summary = liftCount > 0 && !circuit
-    ? `${liftCount} lifts · ${nextWorkout.supersets.length} pairs`
-    : circuit ? `${circuit.exercises.length}-move circuit × ${circuit.rounds}` : 'Pick one';
+  const pairCount = nextWorkout.supersets.filter(ss => /^Pair /.test(ss.label)).length;
+  const hasFinisher = nextWorkout.supersets.some(ss => ss.label === 'Finisher');
+  const lifts = nextWorkout.supersets.flatMap(ss => ss.exercises).map(e => e.name);
+  const summary = circuit
+    ? `${circuit.exercises.length}-move circuit × ${circuit.rounds}`
+    : nextWorkout.pickOneFinisher
+      ? [...lifts, 'pick one'].join(' + ')
+      : `${liftCount} lifts · ${pairCount} pairs${hasFinisher ? ' + finisher' : ''}`;
   const tomorrow = upcomingWorkouts[0];
   const morningCheck = morningCheckDue(sessions);
   const kneeWarning = nextWorkout.kneeCheck ? kneeWarningFor(sessions, nextWorkout.id) : null;

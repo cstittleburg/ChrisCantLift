@@ -49,9 +49,13 @@ export function checkProgression(exercise, setsLogged, { easyWeek = false } = {}
   return totalReps >= target ? 'advance' : null;
 }
 
-/** The weight to suggest after an 'advance': last weight plus the exercise's increment (default 5 lb). */
+/**
+ * The weight to suggest after an 'advance': last weight plus the exercise's increment (default 5 lb),
+ * never above its maxWeight (Bowflex: the 105 lb of rods on one side).
+ */
 export function nextWeight(exercise, lastWeight) {
-  return lastWeight + (exercise.increment ?? 5);
+  const next = lastWeight + (exercise.increment ?? 5);
+  return exercise.maxWeight ? Math.min(next, exercise.maxWeight) : next;
 }
 
 /**
@@ -82,7 +86,9 @@ export function computeAdvances(workout, session, weights) {
     const setsLogged = session.sets?.[exercise.id] || [];
     if (checkProgression(exercise, setsLogged, { easyWeek: !!session.easyWeek }) !== 'advance') return;
     const last = weights[exercise.id];
-    if (last) advances[exercise.id] = nextWeight(exercise, last);
+    if (!last) return;
+    const next = nextWeight(exercise, last);
+    if (next > last) advances[exercise.id] = next; // already at the maximum: nothing to suggest
   });
   return advances;
 }
