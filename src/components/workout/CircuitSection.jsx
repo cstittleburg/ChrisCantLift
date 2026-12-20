@@ -9,14 +9,11 @@ import SectionLabel from '../ui/SectionLabel';
  * off the whole round. Rounds are logged, not individual sets or weights.
  */
 export default function CircuitSection({ circuit }) {
-  const { activeSession, logCircuitRound, startRest } = useWorkout();
+  const { activeSession, logCircuitRound } = useWorkout();
   const done = Math.min(activeSession?.circuitRounds?.[circuit.id] || 0, circuit.rounds);
   const finished = done >= circuit.rounds;
 
-  const completeRound = () => {
-    logCircuitRound(circuit.id, 1);
-    if (done + 1 < circuit.rounds) startRest(circuit.restSeconds || 60);
-  };
+  const completeRound = () => logCircuitRound(circuit.id, 1);
 
   return (
     <section className={`bg-bench rounded-card overflow-hidden ${finished ? 'border border-seam' : 'border-[1.5px] border-orange'}`}>
@@ -58,7 +55,7 @@ export default function CircuitSection({ circuit }) {
             <RotateCcw size={14} /> Undo last round
           </button>
         )}
-        <p className="text-xs text-ash text-center">Each exercise once, back to back, then rest about {circuit.restSeconds || 60} s</p>
+        <p className="text-xs text-ash text-center">Each exercise once, back to back, then rest {circuit.rest}</p>
       </div>
     </section>
   );

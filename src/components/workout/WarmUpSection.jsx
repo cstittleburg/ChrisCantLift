@@ -53,10 +53,10 @@ export default function WarmUpSection({ warmUp }) {
                 <div className="flex-1">
                   <p className={`font-semibold ${isDone ? 'text-dust' : 'text-chalk'}`}>{exercise.name}</p>
                   <p className="text-sm text-dust">
-                    {exercise.sets && `${exercise.sets}×`}
-                    {exercise.reps && `${exercise.reps}`}
-                    {exercise.duration && `${exercise.duration}s`}
-                    {exercise.note && ` · ${exercise.note}`}
+                    {[
+                      [exercise.sets && `${exercise.sets}×`, exercise.reps, exercise.duration && `${exercise.duration}s`].filter(Boolean).join(''),
+                      exercise.note,
+                    ].filter(Boolean).join(' · ')}
                   </p>
                 </div>
                 {exercise.type === EXERCISE_TYPE.TIMED && !isDone && (

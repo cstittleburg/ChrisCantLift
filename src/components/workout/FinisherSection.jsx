@@ -22,7 +22,8 @@ export default function FinisherSection({ finisher, pickOne = false }) {
   return (
     <section className="bg-bench border border-seam rounded-card overflow-hidden">
       <div className="px-4 pt-4 pb-2">
-        <SectionLabel>{pickOne ? 'Pick one' : 'Finisher'}</SectionLabel>
+        {/* "Wrap-up", not "Finisher": that name belongs to the three-lift group before it */}
+        <SectionLabel>{pickOne ? 'Pick one' : 'Wrap-up'}</SectionLabel>
       </div>
       <div className="divide-y divide-seam">
         {finisher.map(exercise => {

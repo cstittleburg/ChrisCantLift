@@ -54,3 +54,6 @@ Not tested:
 - **Verify the glute-med study:** the Petersen guide's note about opposite-side loading. The source link is in `docs/exercise-guide.md`, but nobody has checked it says that.
 - **Easy weeks on charts:** easy-week weights show as dips on Progress charts. They could be greyed out or hidden.
 - **Lint:** `npm run lint` can't run because eslint isn't installed.
+- **Weight stepper has no maximum:** on Bowflex lifts the app never *suggests* more than 105 per side, but the + button can still go past it.
+- **Warm-up and "Minimum":** a session counts as Minimum once Pair A is done, whether or not the warm-up box is ticked. Requiring the box is a one-line change, but a forgotten tick would then turn a real workout into Partial.
+- **FB Hip Opener has no description** beyond "One dumbbell." A one-line cue can be added once the move is written down.

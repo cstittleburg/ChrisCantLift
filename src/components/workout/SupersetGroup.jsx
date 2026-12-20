@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { useWorkout } from '../../context/WorkoutContext';
 import ExerciseCard from './ExerciseCard';
 import { resolveExercise } from '../../utils/exerciseRegistry';
@@ -6,18 +6,18 @@ import { roundsCompleted } from '../../utils/sessionPlan';
 import { ChevronDown, Check } from 'lucide-react';
 
 const loggedCount = (session, ex) => (session?.sets?.[ex.id] || []).length;
-// Optional exercises (e.g. banded leg extension) never hold up a pair. A section with
+// Optional exercises never hold up a group. A section with
 // only optional exercises (Saturday's Jefferson curl) is complete once its own sets are logged.
 const isComplete = (session, exercises) => {
   const required = exercises.filter(ex => !ex.optional);
   return (required.length ? required : exercises).every(ex => loggedCount(session, ex) >= ex.sets);
 };
 
-// "Pair A" -> "A"; "Optional" -> "O"
+// "Pair A" -> "A"; "Finisher" -> "F"; "Optional" -> "O"
 const letterOf = (label) => (/\b([A-Z])$/.exec(label)?.[1]) || label.charAt(0).toUpperCase();
 
 export default function SupersetGroup({ superset, index = 0, supersets = [superset] }) {
-  const { activeSession, startRest } = useWorkout();
+  const { activeSession } = useWorkout();
   const exercises = superset.exercises.map(resolveExercise);
 
   // The active pair is the first one that still has unlogged required sets
@@ -40,13 +40,8 @@ export default function SupersetGroup({ superset, index = 0, supersets = [supers
   const totalLogged = counts.reduce((a, b) => a + b, 0);
   useEffect(() => { setOpenId(null); }, [totalLogged]);
 
-  // Finishing a round (one set of each) starts the rest timer
+  // No timer: Chris times rest on his phone. The group shows its rest range as text.
   const rounds = roundsCompleted(exercises, activeSession || {});
-  const prevRounds = useRef(rounds);
-  useEffect(() => {
-    if (rounds > prevRounds.current) startRest(superset.restSeconds || 90);
-    prevRounds.current = rounds;
-  }, [rounds, startRest, superset.restSeconds]);
 
   const totalRounds = Math.max(...exercises.map(ex => ex.sets || 0));
   const round = Math.min(rounds + 1, totalRounds);
@@ -105,9 +100,9 @@ export default function SupersetGroup({ superset, index = 0, supersets = [supers
           ))}
         </div>
       </div>
-      {!single && (
+      {superset.rest && (
         <p className="text-xs text-ash text-center">
-          One set of each, back to back, then rest {superset.restSeconds === 90 ? '60–90' : superset.restSeconds} s
+          {single ? `Rest ${superset.rest}` : `One set of each, back to back, then rest ${superset.rest}`}
         </p>
       )}
     </div>

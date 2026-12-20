@@ -16,6 +16,7 @@ const MON = new Date(2026, 11, 7, 10);  // Monday Dec 7, 2026
 const TUE_7AM = new Date(2026, 11, 8, 7);
 const WED = new Date(2026, 11, 9, 10);
 const THU = new Date(2026, 11, 10, 10);
+const SUN = new Date(2026, 11, 13, 10);
 
 const store = (key, value) => localStorage.setItem(key, JSON.stringify(value));
 const read = (key) => JSON.parse(localStorage.getItem(key));
@@ -49,6 +50,16 @@ describe('Today screen', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Lower A' })).toBeTruthy();
     expect(screen.getByText('Week starts Monday')).toBeTruthy();
     expect(screen.getByLabelText(/^Mon — Lower A.*\(up next\)$/)).toBeTruthy();
+  });
+
+  test('sums up a lifting day: 9 lifts, 3 pairs + finisher', () => {
+    renderAt(MON);
+    expect(screen.getByText('9 lifts · 3 pairs + finisher')).toBeTruthy();
+  });
+
+  test("sums up Sunday as the hip opener plus pick one", () => {
+    renderAt(SUN);
+    expect(screen.getByText('FB Hip Opener + pick one')).toBeTruthy();
   });
 
   test('asks about knees the morning after a rated lower day, and a sore morning cancels knee-lift increases', () => {
@@ -85,15 +96,17 @@ describe('Today screen', () => {
 });
 
 describe('workout session', () => {
-  test('header shows the day and the pairs; RDL has no guide, dead bug opens its how-to', () => {
+  test('header shows the day and the groups; RDL has no guide, dead bug (in the Finisher) opens its how-to', () => {
     renderAt(MON);
     fireEvent.click(screen.getByRole('button', { name: /Start workout/ }));
     expect(screen.getByRole('heading', { level: 1, name: 'MON · Lower A' })).toBeTruthy();
     expect(screen.getByText('Pair A')).toBeTruthy();
     expect(screen.queryByRole('button', { name: 'How to: RDL from the rack' })).toBeNull();
 
-    fireEvent.click(screen.getByRole('button', { name: /^Dead bug/ }));
-    fireEvent.click(screen.getByRole('button', { name: 'How to: Dead bug' }));
+    fireEvent.click(screen.getByRole('button', { name: /^Finisher: Bowflex crunch \+ Standing plate twist, light \+ Dead bug/ }));
+    const finisher = within(screen.getByRole('group', { name: 'Finisher' }));
+    fireEvent.click(finisher.getByRole('button', { name: /^Dead bug/ }));
+    fireEvent.click(finisher.getByRole('button', { name: 'How to: Dead bug' }));
     const dialog = screen.getByRole('dialog', { name: 'Dead bug (loaded)' });
     for (const heading of ['Setup', 'Steps', 'Cues', 'How to progress', 'Change it if']) {
       expect(within(dialog).getByRole('heading', { name: heading })).toBeTruthy();
@@ -114,16 +127,37 @@ describe('workout session', () => {
     expect(pairB().getByLabelText('Weight · lbs').value).toBe('42.5');
   });
 
-  test('logging the second exercise of a round starts the rest timer at 90 seconds', () => {
+  test('warm-up is one Bowflex check-off: no bike warm-up, no warm-up sets', () => {
+    renderAt(MON);
+    fireEvent.click(screen.getByRole('button', { name: /Start workout/ }));
+    expect(screen.queryByText(/Bike, 5 min/)).toBeNull();
+    expect(screen.queryByText('Warm-up sets')).toBeNull();
+    expect(screen.getByText('Whatever suits the day')).toBeTruthy(); // no stray leading dot
+    fireEvent.click(screen.getByRole('button', { name: 'Mark Bowflex warm-up done' }));
+    expect(read('fitness_active_session').warmUpDone['warmup-mon'].done).toBe(true);
+    expect(screen.getByText('Warm-up done')).toBeTruthy();
+  });
+
+  test('no rest timer: finishing a round of Pair A starts none, and the pair shows its rest as text', () => {
     activeSession('LOWER_A', { sets: { 'rack-rdl-mon': [{ weight: 135, reps: 8, rir: 2 }] } });
     renderAt(MON);
-    fireEvent.change(screen.getByLabelText('Weight · lbs'), { target: { value: '10' } });
-    fireEvent.click(within(screen.getByRole('group', { name: 'Reps left in tank (RIR)' })).getByRole('button', { name: '2' }));
-    fireEvent.click(screen.getByRole('button', { name: /Log set 1 of 3/ }));
-    const timer = screen.getByRole('timer', { name: 'Rest' });
-    expect(timer.textContent).toContain('1:30');
-    fireEvent.click(screen.getByRole('button', { name: 'Skip rest' }));
+    const pairA = () => within(screen.getByRole('group', { name: 'Pair A' }));
+    fireEvent.change(pairA().getByLabelText('Weight · lbs'), { target: { value: '105' } });
+    fireEvent.click(within(pairA().getByRole('group', { name: 'Reps left in tank (RIR)' })).getByRole('button', { name: '2' }));
+    fireEvent.click(pairA().getByRole('button', { name: /Log set 1 of 3/ }));
+    expect(read('fitness_active_session').sets['bowflex-leg-extension-mon']).toHaveLength(1);
     expect(screen.queryByRole('timer')).toBeNull();
+    expect(pairA().getByText('One set of each, back to back, then rest 2–3 min')).toBeTruthy();
+  });
+
+  test('Thursday ends with a three-lift Finisher over 3 rounds, then the bike under Wrap-up', () => {
+    renderAt(THU);
+    fireEvent.click(screen.getByRole('button', { name: /Start workout/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^Finisher: Copenhagen plank, knee on bench \+ Banded lateral walk \+ DB shrug/ }));
+    const finisher = within(screen.getByRole('group', { name: 'Finisher' }));
+    expect(finisher.getByText('Round 1 of 3')).toBeTruthy();
+    expect(finisher.getByText('One set of each, back to back, then rest 30 s–1 min')).toBeTruthy();
+    expect(screen.getByText('Wrap-up')).toBeTruthy();
   });
 
   test('suitcase hold logs weight and seconds, not reps', () => {
@@ -135,14 +169,6 @@ describe('workout session', () => {
     fireEvent.click(screen.getByRole('button', { name: /Log set 1 of 3/ }));
     const logged = read('fitness_active_session').sets['suitcase-hold-thu'][0];
     expect([logged.weight, logged.seconds, logged.reps]).toEqual([70, 30, undefined]);
-  });
-
-  test('optional Bowflex leg extension is labelled optional', () => {
-    renderAt(THU);
-    fireEvent.click(screen.getByRole('button', { name: /Start workout/ }));
-    fireEvent.click(screen.getByRole('button', { name: /^Pair D/ }));
-    const pairD = within(screen.getByRole('group', { name: 'Pair D' }));
-    expect(pairD.getByRole('button', { name: /^Bowflex leg extension.*optional/ })).toBeTruthy();
   });
 
   test('easy week: one set fewer, and the weight pre-fills about 20% lighter', () => {
@@ -173,15 +199,40 @@ describe('circuits (Wednesday)', () => {
     expect(screen.getByRole('button', { name: 'How to: Dead bug' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Round 1 done' }));
     expect(read('fitness_active_session').circuitRounds['circuit-wed']).toBe(1);
-    expect(screen.getByText(/1 of 2 rounds/)).toBeTruthy();
+    expect(screen.getByText(/1 of 5 sets & rounds/)).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Round 2 done' })).toBeTruthy();
+    expect(screen.queryByRole('timer')).toBeNull();
+  });
+
+  test('the FB Hip Opener comes after the circuit and before the bag, and logs a weight', () => {
+    activeSession('SHORT_1', { circuitRounds: { 'circuit-wed': 3 } });
+    renderAt(WED);
+    const text = document.body.textContent;
+    expect(text.indexOf('Circuit')).toBeLessThan(text.indexOf('FB Hip Opener'));
+    expect(text.indexOf('FB Hip Opener')).toBeLessThan(text.indexOf('Heavy bag'));
+    const hip = () => within(screen.getByRole('group', { name: 'Hip opener' }));
+    fireEvent.change(hip().getByLabelText('Weight · lbs'), { target: { value: '20' } });
+    fireEvent.click(within(hip().getByRole('group', { name: 'Reps left in tank (RIR)' })).getByRole('button', { name: '2' }));
+    fireEvent.click(hip().getByRole('button', { name: /Log set 1 of 2/ }));
+    expect(read('fitness_active_session').sets['fb-hip-opener-wed'][0].weight).toBe(20);
+  });
+});
+
+describe('Sunday', () => {
+  test('the hip opener, then pick one; a walk alone does not count as everything done', () => {
+    activeSession('SHORT_3', { finisherDone: { 'walk-sun': { done: true, duration: 25 } } });
+    renderAt(SUN);
+    expect(screen.getByRole('group', { name: 'Hip opener' })).toBeTruthy();
+    expect(screen.getByText('Pick one')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Finish' }));
+    expect(screen.queryByText(/Everything is done/)).toBeNull();
   });
 });
 
 describe('finishing', () => {
   const pairA = {
     'rack-rdl-mon': sets(3, { weight: 135, reps: 8, rir: 2 }),
-    'dead-bug-mon': sets(3, { weight: 10, reps: 8, rir: 2 }),
+    'bowflex-leg-extension-mon': sets(3, { weight: 105, reps: 15, rir: 2 }),
   };
 
   test('a lower day needs a knee rating before it can be saved', () => {

@@ -116,18 +116,53 @@ describe('computeAdvances: what to pre-fill next time, after finishing a session
   });
 });
 
-describe('computeAdvances on Thursday: the Bowflex leg extension', () => {
-  const workout = WORKOUT_PROGRAM.LOWER_B;
-  const legExt = workout.supersets.flatMap(ss => ss.exercises).find(e => e.name === 'Bowflex leg extension');
-  const full = (weight) => Array.from({ length: legExt.sets }, () => ({ weight, reps: legExt.repsTarget, rir: 2 }));
-
-  test('goes up one 5 lb rod per side when every set reaches the top of the range', () => {
-    const session = { kneePain: 2, sets: { [legExt.id]: full(20) } };
-    expect(computeAdvances(workout, session, { [legExt.id]: 20 })).toEqual({ [legExt.id]: 25 });
+describe('Bowflex: never suggest more than the 105 lb of rods per side', () => {
+  test('next weight stops at the maximum', () => {
+    expect(nextWeight({ increment: 5, maxWeight: 105 }, 100)).toBe(105);
+    expect(nextWeight({ increment: 5, maxWeight: 105 }, 105)).toBe(105);
   });
 
-  test('is held back when knee pain goes above 5/10, like the other knee-loading lifts', () => {
-    const session = { kneePain: 6, sets: { [legExt.id]: full(20) } };
-    expect(computeAdvances(workout, session, { [legExt.id]: 20 })).toEqual({});
+  const fri = WORKOUT_PROGRAM.UPPER_B;
+  const fly = fri.supersets.flatMap(ss => ss.exercises).find(e => e.name === 'Bowflex chest fly');
+  const full = (weight) => Array.from({ length: fly.sets }, () => ({ weight, reps: fly.repsTarget, rir: 2 }));
+
+  test('a Bowflex lift below the maximum goes up one 5 lb step', () => {
+    expect(computeAdvances(fri, { sets: { [fly.id]: full(100) } }, { [fly.id]: 100 })).toEqual({ [fly.id]: 105 });
+  });
+  test('a Bowflex lift already at 105 gets no increase, however well it went', () => {
+    expect(computeAdvances(fri, { sets: { [fly.id]: full(105) } }, { [fly.id]: 105 })).toEqual({});
+  });
+});
+
+describe('computeAdvances on the new lifts', () => {
+  const ex = (w, name) => w.supersets.flatMap(ss => ss.exercises).find(e => e.name === name);
+  const full = (e, weight) => Array.from({ length: e.sets }, () => ({ weight, reps: e.repsTarget, rir: 2 }));
+
+  test('Monday leg extension never suggests an increase, even with every set perfect', () => {
+    const mon = WORKOUT_PROGRAM.LOWER_A;
+    const legExt = ex(mon, 'Bowflex leg extension');
+    expect(computeAdvances(mon, { kneePain: 0, sets: { [legExt.id]: full(legExt, 100) } }, { [legExt.id]: 100 })).toEqual({});
+  });
+
+  test('somersault squat goes up 5 lb, but not after knee pain above 5/10', () => {
+    const thu = WORKOUT_PROGRAM.LOWER_B;
+    const sq = ex(thu, 'Somersault squat');
+    const sets = { [sq.id]: full(sq, 25) };
+    expect(computeAdvances(thu, { kneePain: 2, sets }, { [sq.id]: 25 })).toEqual({ [sq.id]: 30 });
+    expect(computeAdvances(thu, { kneePain: 6, sets }, { [sq.id]: 25 })).toEqual({});
+  });
+
+  test('a Finisher lift advances after all three rounds (DB shrug, 3 × 12)', () => {
+    const thu = WORKOUT_PROGRAM.LOWER_B;
+    const shrug = ex(thu, 'DB shrug');
+    expect(computeAdvances(thu, { kneePain: 0, sets: { [shrug.id]: full(shrug, 50) } }, { [shrug.id]: 50 })).toEqual({ [shrug.id]: 55 });
+    const twoRounds = full(shrug, 50).slice(0, 2);
+    expect(computeAdvances(thu, { kneePain: 0, sets: { [shrug.id]: twoRounds } }, { [shrug.id]: 50 })).toEqual({});
+  });
+
+  test('the FB Hip Opener on a short day goes up 5 lb after 2 × 8', () => {
+    const wed = WORKOUT_PROGRAM.SHORT_1;
+    const hip = ex(wed, 'FB Hip Opener');
+    expect(computeAdvances(wed, { sets: { [hip.id]: full(hip, 20) } }, { [hip.id]: 20 })).toEqual({ [hip.id]: 25 });
   });
 });

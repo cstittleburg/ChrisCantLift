@@ -1,6 +1,6 @@
 /**
  * Pure helpers for running a session: easy-week adjustments, progress, what a
- * finished session counts as, rest-timer rounds, and easy-week timing.
+ * finished session counts as, rounds of a group, and easy-week timing.
  */
 
 const required = (exercises) => exercises.filter(e => !e.optional);
@@ -22,47 +22,48 @@ export function applyEasyWeek(workout) {
   };
 }
 
-/** Progress for the header bar: { done, total, unit }. Optional exercises don't count. */
+/**
+ * Progress for the header bar: { done, total, unit }. Counts the sets of required lifts and
+ * the rounds of circuits (Wednesday and Saturday have both). Optional exercises don't count.
+ */
 export function sessionProgress(workout, session) {
-  let done = 0, total = 0;
+  let sets = 0, setsTotal = 0, rounds = 0, roundsTotal = 0;
   required(pairExercises(workout)).forEach(ex => {
-    total += ex.sets || 0;
-    done += Math.min(loggedCount(session, ex), ex.sets || 0);
+    setsTotal += ex.sets || 0;
+    sets += Math.min(loggedCount(session, ex), ex.sets || 0);
   });
-  if (total > 0) return { done, total, unit: 'sets' };
-
   (workout.circuits || []).forEach(c => {
-    total += c.rounds;
-    done += Math.min(session.circuitRounds?.[c.id] || 0, c.rounds);
+    roundsTotal += c.rounds;
+    rounds += Math.min(session.circuitRounds?.[c.id] || 0, c.rounds);
   });
-  return { done, total, unit: 'rounds' };
+  const unit = setsTotal && roundsTotal ? 'sets & rounds' : setsTotal ? 'sets' : 'rounds';
+  return { done: sets + rounds, total: setsTotal + roundsTotal, unit };
 }
 
 /**
  * What a finished session counts as:
- *   'full'    — everything required is done
- *   'minimum' — Pair A is done (the plan's bad-day minimum; counts as done)
+ *   'full'    — every required lift, every circuit round and (Sunday) one activity are done
+ *   'minimum' — lifting days only: Pair A is done (the bad-day minimum; counts as done)
  *   'partial' — less than that
  */
 export function finishKind(workout, session) {
-  if (workout.pickOneFinisher) {
-    return Object.values(session.finisherDone || {}).some(Boolean) ? 'full' : 'partial';
-  }
-
   const lifts = required(pairExercises(workout));
-  if (lifts.length > 0) {
-    const complete = (exs) => exs.every(ex => loggedCount(session, ex) >= ex.sets);
-    if (complete(lifts)) return 'full';
-    const pairA = required(workout.supersets[0]?.exercises || []);
-    return pairA.length > 0 && complete(pairA) ? 'minimum' : 'partial';
-  }
-
   const circuits = workout.circuits || [];
-  const allRounds = circuits.length > 0 && circuits.every(c => (session.circuitRounds?.[c.id] || 0) >= c.rounds);
-  return allRounds ? 'full' : 'partial';
+  const complete = (exs) => exs.every(ex => loggedCount(session, ex) >= ex.sets);
+  if (lifts.length === 0 && circuits.length === 0 && !workout.pickOneFinisher) return 'partial';
+
+  const roundsDone = circuits.every(c => (session.circuitRounds?.[c.id] || 0) >= c.rounds);
+  const activityDone = !workout.pickOneFinisher || Object.values(session.finisherDone || {}).some(Boolean);
+  if (complete(lifts) && roundsDone && activityDone) return 'full';
+
+  if (workout.type !== 'short') {
+    const pairA = required(workout.supersets[0]?.exercises || []);
+    if (pairA.length > 0 && complete(pairA)) return 'minimum';
+  }
+  return 'partial';
 }
 
-/** Rounds of a pair finished so far: the lowest set count among its required exercises. */
+/** Rounds of a group finished so far: the lowest set count among its required exercises. */
 export function roundsCompleted(exercises, session) {
   const req = required(exercises);
   if (req.length === 0) return Math.min(...exercises.map(ex => loggedCount(session, ex)));
