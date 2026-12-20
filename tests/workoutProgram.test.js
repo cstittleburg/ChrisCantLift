@@ -68,11 +68,11 @@ const PLAN = [
   ['LOWER_B', 'B', 'Copenhagen plank, knee on bench', 2, 12, 15],
   ['LOWER_B', 'C', 'Petersen step-up', 2, 10, 12],
   ['LOWER_B', 'C', 'DB side bend, light', 2, undefined, 8],
-  ['LOWER_B', 'D', 'Banded leg extension', 2, 12, 15],
+  ['LOWER_B', 'D', 'Bowflex leg extension', 2, 12, 15],
   ['LOWER_B', 'D', 'Banded lateral walk', 2, undefined, 12],
 
   ['UPPER_B', 'A', 'Flat bench', 3, 6, 8],
-  ['UPPER_B', 'A', 'Chest-supported T-bar row', 3, 6, 8],
+  ['UPPER_B', 'A', 'Chest-supported DB row', 3, 6, 8],
   ['UPPER_B', 'B', 'Incline DB bench', 2, 8, 10],
   ['UPPER_B', 'B', 'Lat prayer pulldown', 2, 10, 12],
   ['UPPER_B', 'C', 'EZ-bar curl', 2, 8, 10],
@@ -110,10 +110,10 @@ describe('lifting days match the plan', () => {
     expect(ex.note).toMatch(/each side/);
   });
 
-  test('banded leg extension is optional; everything else on lifting days is not', () => {
+  test('Bowflex leg extension is optional; everything else on lifting days is not', () => {
     for (const id of LIFT_DAYS) {
       for (const ex of pairExercises(WORKOUT_PROGRAM[id])) {
-        expect(!!ex.optional, ex.name).toBe(ex.name === 'Banded leg extension');
+        expect(!!ex.optional, ex.name).toBe(ex.name === 'Bowflex leg extension');
       }
     }
   });
@@ -195,16 +195,16 @@ describe('exercise types and loading', () => {
   test('Copenhagen plank, reverse crunch, banded work and pull-ups log reps only', () => {
     for (const [id, name] of [
       ['LOWER_B', 'Copenhagen plank, knee on bench'], ['LOWER_A', 'Decline reverse crunch'],
-      ['LOWER_B', 'Banded leg extension'], ['LOWER_B', 'Banded lateral walk'], ['UPPER_A', 'Pull-ups'],
+      ['LOWER_B', 'Banded lateral walk'], ['UPPER_A', 'Pull-ups'],
     ]) {
       expect(find(id, name).type, name).toBe(EXERCISE_TYPE.REPS_ONLY);
     }
   });
 
-  test('cable and landmine lifts go up 2.5 lb; other weighted lifts 5 lb', () => {
+  test('cable (plates on a loading pin) and landmine lifts go up 2.5 lb; other weighted lifts 5 lb', () => {
     const small = new Set([
       'Overhead cable triceps extension', 'Face pull', 'Lat prayer pulldown', 'Cable pushdown',
-      'Meadows row', 'Landmine press, standing', 'Chest-supported T-bar row',
+      'Meadows row', 'Landmine press, standing',
     ]);
     for (const id of LIFT_DAYS) {
       for (const ex of pairExercises(WORKOUT_PROGRAM[id])) {
@@ -234,7 +234,7 @@ describe('exercise types and loading', () => {
     const flagged = LIFT_DAYS.flatMap(id => pairExercises(WORKOUT_PROGRAM[id]).filter(e => e.kneeLoad).map(e => `${id}:${e.name}`));
     expect(flagged.sort()).toEqual([
       'LOWER_A:Petersen step-up', 'LOWER_A:Step-up, 24" box',
-      'LOWER_B:Petersen step-up', 'LOWER_B:Pin squat, pins one hole higher',
+      'LOWER_B:Bowflex leg extension', 'LOWER_B:Petersen step-up', 'LOWER_B:Pin squat, pins one hole higher',
     ]);
   });
 });
@@ -259,6 +259,8 @@ describe('IDs, history and carried-over weights', () => {
     ['LOWER_B', 'Single-leg RDL', 'sl-rdl-sun'],
     ['LOWER_B', 'DB side bend, light', 'db-side-bend-sun'],
     ['UPPER_B', 'Flat bench', 'flat-bench-wed'],
+    // Back from the Oct–Dec 2026 program, same 3 × 6–8, so its last weight and history return with it
+    ['UPPER_B', 'Chest-supported DB row', 'cs-db-row-mon'],
     ['UPPER_B', 'Incline DB bench', 'incline-db-bench-mon'],
     ['UPPER_B', 'Lat prayer pulldown', 'lat-prayer-pulldown-mon'],
     ['UPPER_B', 'Cable pushdown', 'cable-pushdown-tue'],
@@ -271,7 +273,8 @@ describe('IDs, history and carried-over weights', () => {
   test('changed lifts start fresh with new IDs', () => {
     expect(find('LOWER_A', 'RDL from the rack').id).not.toBe('rdl-fri');
     expect(find('LOWER_B', 'Pin squat, pins one hole higher').id).not.toBe('half-squat-pins-sun');
-    expect(find('UPPER_B', 'Chest-supported T-bar row').id).not.toBe('t-bar-row-wed');
+    // Rod pounds aren't band or plate pounds, so the Bowflex version starts its own history
+    expect(find('LOWER_B', 'Bowflex leg extension').id).not.toBe('banded-leg-extension-thu');
     expect(find('LOWER_B', 'Copenhagen plank, knee on bench').id).not.toMatch(/^copenhagen-plank-(sun|thu)$/);
   });
 
@@ -301,7 +304,6 @@ describe('exercise guides', () => {
       'Petersen step-up, light': 'petersen-step-up',
       'Copenhagen plank, knee on bench': 'copenhagen-plank',
       'Decline reverse crunch': 'decline-reverse-crunch',
-      'Banded leg extension': 'banded-leg-extension',
     };
     const seen = new Set();
     for (const id of PROGRAM_SEQUENCE) {
@@ -312,5 +314,52 @@ describe('exercise guides', () => {
       }
     }
     expect([...seen].sort()).toEqual(Object.keys(expected).sort());
+  });
+});
+
+describe('Bowflex (Dec 2026): Power Rods, logged per side, 5 lb lightest rod', () => {
+  const bowflexLifts = () => LIFT_DAYS.flatMap(id => pairExercises(WORKOUT_PROGRAM[id]))
+    .filter(e => e.equipment === 'bowflex');
+
+  test('every Bowflex lift logs weight, reps and RIR, goes up 5 lb, and says the weight is per side', () => {
+    const lifts = bowflexLifts();
+    expect(lifts.map(e => e.name)).toContain('Bowflex leg extension');
+    for (const ex of lifts) {
+      expect(ex.type, ex.name).toBe(EXERCISE_TYPE.WEIGHTED);
+      expect(ex.increment, ex.name).toBe(5);
+      expect(ex.cue, ex.name).toMatch(/per side/);
+    }
+  });
+
+  test('Thu Pair D: Bowflex leg extension replaces the banded one and uses the standard rule', () => {
+    const ex = find('LOWER_B', 'Bowflex leg extension');
+    expect(ex.equipment).toBe('bowflex');
+    expect(ex.progression).toBe('standard');
+    expect(ex.kneeLoad).toBe(true);
+    expect(() => find('LOWER_B', 'Banded leg extension')).toThrow();
+  });
+
+  test('Bowflex leg extension keeps the kneecap-friendly range: 90° to about 45° of bend, no lockout', () => {
+    const { cue } = find('LOWER_B', 'Bowflex leg extension');
+    expect(cue).toMatch(/90°/);
+    expect(cue).toMatch(/45°/);
+    expect(cue).toMatch(/lock out/);
+  });
+
+  test('Bowflex leg extension shows no How-to guide: the banded setup steps would be wrong on the machine', () => {
+    expect(getExerciseGuide(find('LOWER_B', 'Bowflex leg extension').id)).toBeFalsy();
+  });
+
+  test('Fri Pair A: chest-supported DB row replaces the T-bar row, per hand, 5 lb steps', () => {
+    const ex = find('UPPER_B', 'Chest-supported DB row');
+    expect(ex.type).toBe(EXERCISE_TYPE.WEIGHTED);
+    expect(ex.increment).toBe(5);
+    expect(ex.cue).toMatch(/per hand/);
+    expect(() => find('UPPER_B', 'Chest-supported T-bar row')).toThrow();
+  });
+
+  test('swapped-out lifts keep their names for History and Progress', () => {
+    expect(RETIRED_EXERCISES['banded-leg-extension-thu']).toMatch(/banded leg extension/i);
+    expect(RETIRED_EXERCISES['cs-t-bar-row-fri']).toMatch(/T-bar row/i);
   });
 });

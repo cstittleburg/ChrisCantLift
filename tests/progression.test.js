@@ -115,3 +115,19 @@ describe('computeAdvances: what to pre-fill next time, after finishing a session
     expect(computeAdvances(workout, session, {})).toEqual({});
   });
 });
+
+describe('computeAdvances on Thursday: the Bowflex leg extension', () => {
+  const workout = WORKOUT_PROGRAM.LOWER_B;
+  const legExt = workout.supersets.flatMap(ss => ss.exercises).find(e => e.name === 'Bowflex leg extension');
+  const full = (weight) => Array.from({ length: legExt.sets }, () => ({ weight, reps: legExt.repsTarget, rir: 2 }));
+
+  test('goes up one 5 lb rod per side when every set reaches the top of the range', () => {
+    const session = { kneePain: 2, sets: { [legExt.id]: full(20) } };
+    expect(computeAdvances(workout, session, { [legExt.id]: 20 })).toEqual({ [legExt.id]: 25 });
+  });
+
+  test('is held back when knee pain goes above 5/10, like the other knee-loading lifts', () => {
+    const session = { kneePain: 6, sets: { [legExt.id]: full(20) } };
+    expect(computeAdvances(workout, session, { [legExt.id]: 20 })).toEqual({});
+  });
+});

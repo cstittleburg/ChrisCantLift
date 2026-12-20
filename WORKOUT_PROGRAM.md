@@ -2,7 +2,7 @@
 
 > **Context for Claude:** This is my current lifting program as built into my workout-tracking app (ChrisCantLift). The exercises, pairings, rep ranges and rules below are exactly what the app does. I'm not a coder, so explain your reasoning, tell me honestly if something in the program looks off, and say so when you aren't certain.
 >
-> Snapshot taken 2026-12-07 from `src/data/workoutProgram.js`, `src/utils/progression.js`, `src/utils/kneeCheck.js` and `src/utils/sessionPlan.js`. It goes stale if the program changes.
+> Snapshot taken 2026-12-20 (Bowflex update) from `src/data/workoutProgram.js`, `src/utils/progression.js`, `src/utils/kneeCheck.js` and `src/utils/sessionPlan.js`. It goes stale if the program changes.
 
 **Week (Monday start):** MON Lower A → TUE Upper A → WED Short 1 → THU Lower B → FRI Upper B → SAT Short 2 → SUN Short 3. The two lower days sit three days apart.
 
@@ -63,7 +63,7 @@ Bike 5 min, then **2 rounds** (rest about 60 s), then heavy bag 15–20 min in 3
 | B2 | Copenhagen plank, knee on bench | 2 × 12–15 each side | reps | Unloaded |
 | C1 | Petersen step-up | 2 × 10–12 each leg | weight, reps, RIR | 6-inch step; knee-loading |
 | C2 | DB side bend, light | 2 × 8 each side | weight, reps, RIR | Strict progression |
-| D1 | Banded leg extension | 2 × 12–15 | reps | **Optional** |
+| D1 | Bowflex leg extension | 2 × 12–15 | weight (rods per side), reps, RIR | **Optional**; knee-loading. Knee from 90° to about 45° of bend, no lockout |
 | D2 | Banded lateral walk | 2 × 12 steps each way | reps | |
 
 ## Fri — Upper B (flat bench and volume)
@@ -71,7 +71,7 @@ Bike 5 min, then **2 rounds** (rest about 60 s), then heavy bag 15–20 min in 3
 | Pair | Exercise | Sets × reps | Logs |
 | --- | --- | --- | --- |
 | A1 | Flat bench (barbell or DBs) | 3 × 6–8 | weight, reps, RIR (2–3 RIR) |
-| A2 | Chest-supported T-bar row | 3 × 6–8 | weight, reps, RIR |
+| A2 | Chest-supported DB row | 3 × 6–8 | weight (per hand), reps, RIR |
 | B1 | Incline DB bench | 2 × 8–10 | weight, reps, RIR |
 | B2 | Lat prayer pulldown | 2 × 10–12 | weight, reps, RIR |
 | C1 | EZ-bar curl | 2 × 8–10 | weight, reps, RIR |
@@ -114,10 +114,13 @@ Checked when a session is finished. If a lift qualifies, its next weight pre-fil
 | --- | --- |
 | Barbell (pair of 2.5 lb plates) | +5 lb |
 | Dumbbells (adjustable, 5 lb steps, logged per hand) | +5 lb |
-| Cable stack | +2.5 lb |
+| Cable (plates on a loading pin) | +2.5 lb |
+| Bowflex Xtreme SE (Power Rods; 5 lb lightest rod, logged per side) | +5 lb |
 | Landmine (one 2.5 lb plate on the sleeve) | +2.5 lb |
 
 Each lift tracks its own weight. Lifts that carried over unchanged from the previous program kept their old weights and history.
+
+**Bowflex lifts start fresh.** Bowflex rod ratings are estimates and rods get harder as they bend, so rod pounds don't match plate or band pounds. A lift that moves onto the Bowflex gets new history instead of continuing the old one. The chest-supported DB row on Friday is the same lift as in the Oct–Dec 2026 program (same 3 × 6–8), so it picks up its old weight and history.
 
 ## Knee check (Mon and Thu)
 
@@ -125,7 +128,7 @@ Each lift tracks its own weight. Lifts that carried over unchanged from the prev
 - **Pass:** 5/10 or less during, and 0 the next morning.
 - **Fail:** above 5/10 during; any pain left the next morning; or "building", meaning rising three sessions of the same workout in a row (e.g. 2 → 3 → 4).
 - **Effects:**
-  - Above 5/10 during holds back increases on knee-loading lifts (step-up, Petersen step-up, pin squat).
+  - Above 5/10 during holds back increases on knee-loading lifts (step-up, Petersen step-up, pin squat, Bowflex leg extension).
   - Pain the next morning cancels their pending increases.
   - The next time that workout comes up, a warning says to change the knee exercise first (raise the pins, lower the step or box, or drop the load).
 
@@ -142,4 +145,6 @@ Started by hand from the Today screen; lasts 7 days or until ended.
 
 ## Exercise guides
 
-Tap **How to** on these for a diagram, setup, steps, cues and when to change it: dead bug, Petersen step-up, Copenhagen plank (short lever), decline reverse crunch, banded leg extension.
+Tap **How to** on these for a diagram, setup, steps, cues and when to change it: dead bug, Petersen step-up, Copenhagen plank (short lever), decline reverse crunch.
+
+The Bowflex leg extension has no guide: the banded version's setup steps don't apply to the machine, so see the Bowflex owner's manual. The banded guide is still in the app's data in case the band comes back.

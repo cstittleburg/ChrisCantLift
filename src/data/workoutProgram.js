@@ -13,7 +13,9 @@
 //   sets, repsMin, repsTarget   rep scheme; repsMin is the floor, repsTarget the top of the range
 //   note                        short label shown with the rep scheme ("each leg")
 //   cue                         one coaching cue shown on the card
-//   increment                   lb added when progression says go up (bar/DB 5, cable/landmine 2.5)
+//   increment                   lb added when progression says go up (bar/DB/Bowflex 5; cable and landmine 2.5,
+//                               where the cable is plates on a loading pin, not a weight stack)
+//   equipment                   'bowflex' for Power Rod lifts (see bowflex() below)
 //   progression                 'standard' | 'strict' | 'none' (see src/utils/progression.js)
 //   kneeLoad                    a failed knee check holds back this lift's increase
 //   optional                    skippable; doesn't count against finishing the session
@@ -38,6 +40,15 @@ const T = EXERCISE_TYPE.TIMED;
 const lift = (id, name, sets, repsMin, repsTarget, extra = {}) => ({
   id, name, sets, repsMin, repsTarget, type: W, increment: 5, progression: 'standard', ...extra,
 });
+// Bowflex Xtreme SE (Power Rods). Weight is the rods hooked on ONE side, like dumbbells
+// are logged per hand. The lightest rod is 5 lb, so steps are 5 lb per side.
+// Rod pounds aren't plate pounds (rods get harder as they bend, and Bowflex calls its
+// ratings estimates), so a lift that moves onto the Bowflex gets a new ID and fresh history.
+const bowflex = (id, name, sets, repsMin, repsTarget, { cue, ...extra } = {}) =>
+  lift(id, name, sets, repsMin, repsTarget, {
+    equipment: 'bowflex', increment: 5, ...extra,
+    cue: `Bowflex; weight is rods per side.${cue ? ` ${cue}` : ''}`,
+  });
 const repsOnly = (id, name, sets, repsMin, repsTarget, extra = {}) => ({
   id, name, sets, repsMin, repsTarget, type: R, ...extra,
 });
@@ -162,7 +173,7 @@ export const WORKOUT_PROGRAM = {
         lift('db-side-bend-sun', 'DB side bend, light', 2, undefined, 8, { note: 'each side', progression: 'strict', cue: 'Mobility. Goes up only when every set has 3+ reps in reserve.' }),
       ]),
       pair('D', [
-        repsOnly('banded-leg-extension-thu', 'Banded leg extension', 2, 12, 15, { optional: true, cue: 'Optional. Skip until you have a heavy loop band.' }),
+        bowflex('bowflex-leg-extension-thu', 'Bowflex leg extension', 2, 12, 15, { optional: true, kneeLoad: true, cue: "Knee from 90° to about 45° of bend; don't lock out." }),
         repsOnly('banded-lateral-walk-thu', 'Banded lateral walk', 2, undefined, 12, { note: 'steps each way', cue: 'Band around the knees; knees stay out over the toes.' }),
       ]),
     ],
@@ -181,7 +192,7 @@ export const WORKOUT_PROGRAM = {
     supersets: [
       pair('A', [
         lift('flat-bench-wed', 'Flat bench', 3, 6, 8, { majorLift: true, cue: '2–3 RIR. Barbell or DBs; turned-in DB grip if the shoulder prefers.' }),
-        lift('cs-t-bar-row-fri', 'Chest-supported T-bar row', 3, 6, 8, { increment: 2.5, cue: 'Landmine, chest on the incline bench.' }),
+        lift('cs-db-row-mon', 'Chest-supported DB row', 3, 6, 8, { cue: 'Chest on the incline bench, a DB in each hand; weight is per hand.' }),
       ]),
       pair('B', [
         lift('incline-db-bench-mon', 'Incline DB bench', 2, 8, 10),
@@ -354,7 +365,6 @@ export const RETIRED_EXERCISES = {
   'step-up-sun': 'Step-Ups',
   'copenhagen-plank-sun': 'Copenhagen Plank',
   'bb-row-mon': 'Barbell Row',
-  'cs-db-row-mon': 'Chest-Supported DB Row',
   'bb-curl-mon': 'Barbell Curl',
   'bb-oh-tricep-ext-mon': 'Barbell Overhead Triceps Extension',
   'jefferson-curl-tue': 'Jefferson Curl',
@@ -370,4 +380,8 @@ export const RETIRED_EXERCISES = {
   'tue-cardio': 'Bag or Bike',
   'wed-cardio': 'Bag or Bike',
   'thu-cardio': 'Bag or Bike',
+  // Dec 2026 plan: the banded leg extension became the Bowflex one; the T-bar row (the landmine
+  // doesn't fit the bench) became 'cs-db-row-mon', back from the Oct–Dec 2026 plan.
+  'banded-leg-extension-thu': 'Banded Leg Extension',
+  'cs-t-bar-row-fri': 'Chest-Supported T-Bar Row',
 };

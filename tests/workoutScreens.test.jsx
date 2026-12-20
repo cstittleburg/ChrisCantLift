@@ -137,12 +137,12 @@ describe('workout session', () => {
     expect([logged.weight, logged.seconds, logged.reps]).toEqual([70, 30, undefined]);
   });
 
-  test('optional banded leg extension is labelled optional', () => {
+  test('optional Bowflex leg extension is labelled optional', () => {
     renderAt(THU);
     fireEvent.click(screen.getByRole('button', { name: /Start workout/ }));
     fireEvent.click(screen.getByRole('button', { name: /^Pair D/ }));
     const pairD = within(screen.getByRole('group', { name: 'Pair D' }));
-    expect(pairD.getByRole('button', { name: /^Banded leg extension.*optional/ })).toBeTruthy();
+    expect(pairD.getByRole('button', { name: /^Bowflex leg extension.*optional/ })).toBeTruthy();
   });
 
   test('easy week: one set fewer, and the weight pre-fills about 20% lighter', () => {
