@@ -275,3 +275,72 @@ describe('finishing', () => {
     expect(read('fitness_pending_advances')).toEqual({ 'rack-rdl-mon': 140 });
   });
 });
+
+describe('correcting a logged weight', () => {
+  const rdl = (weight) => ({ weight, reps: 8, rir: 2 });
+  // Two sets each of Pair A, so the RDL is "up next" and shows its full card
+  const startRdl = (weights, extra = {}) => activeSession('LOWER_A', {
+    sets: {
+      'rack-rdl-mon': weights.map((w, i) => ({ ...rdl(w), setNumber: i + 1 })),
+      'bowflex-leg-extension-mon': sets(2, { weight: 105, reps: 15, rir: 2 }),
+    },
+    ...extra,
+  });
+  const editWeight = (setNumber, value) => {
+    fireEvent.click(screen.getByRole('button', { name: `Edit set ${setNumber}` }));
+    fireEvent.change(screen.getByLabelText('Weight'), { target: { value } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+  };
+  const remembered = () => read('fitness_exercise_weights')['rack-rdl-mon'];
+
+  test('fixing the latest set fixes the weight remembered for next time', () => {
+    store('fitness_exercise_weights', { 'rack-rdl-mon': 315 }); // typo for 135
+    startRdl([135, 315]);
+    renderAt(MON);
+    editWeight(2, '135');
+    expect(remembered()).toBe(135);
+  });
+
+  test('fixing an earlier set leaves the latest weight remembered', () => {
+    store('fitness_exercise_weights', { 'rack-rdl-mon': 145 });
+    startRdl([315, 145]);
+    renderAt(MON);
+    editWeight(1, '135');
+    expect(remembered()).toBe(145);
+  });
+
+  test('fixing a set in an easy week does not replace the normal weight', () => {
+    store('fitness_exercise_weights', { 'rack-rdl-mon': 135 });
+    activeSession('LOWER_A', {
+      easyWeek: true,
+      sets: { 'rack-rdl-mon': [{ ...rdl(110), setNumber: 1 }], 'bowflex-leg-extension-mon': [{ weight: 85, reps: 15, rir: 3 }] },
+    });
+    renderAt(MON);
+    editWeight(1, '100');
+    expect(remembered()).toBe(135);
+  });
+});
+
+describe('"Ready to advance" at the Bowflex maximum', () => {
+  const FRI = new Date(2026, 11, 11, 10);
+  const openFly = (weight) => {
+    activeSession('UPPER_B', { sets: { 'bowflex-chest-fly-fri': sets(3, { weight, reps: 15, rir: 2 }) } });
+    renderAt(FRI);
+    fireEvent.click(screen.getByRole('button', { name: /^Finisher:/ }));
+    const finisher = () => within(screen.getByRole('group', { name: 'Finisher' }));
+    fireEvent.click(finisher().getByRole('button', { name: /^Bowflex chest fly/ }));
+    return finisher();
+  };
+
+  test('at 105 it says so and promises no increase', () => {
+    const card = openFly(105);
+    expect(card.queryByText(/will pre-fill next session/)).toBeNull();
+    expect(card.getByText(/already at the 105 lb maximum/)).toBeTruthy();
+  });
+
+  test('below the maximum it still promises the 5 lb increase', () => {
+    const card = openFly(100);
+    expect(card.getByText(/\+5 lbs will pre-fill next session/)).toBeTruthy();
+    expect(card.queryByText(/maximum/)).toBeNull();
+  });
+});

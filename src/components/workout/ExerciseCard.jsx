@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect } from 'react';
 import { useWorkout } from '../../context/WorkoutContext';
-import { checkProgression } from '../../utils/progression';
+import { checkProgression, nextWeight } from '../../utils/progression';
 import { buildPRMap, checkSetPR } from '../../utils/prDetection';
 import { TrendingUp, Plus, Pencil, Check, X } from 'lucide-react';
 import { EXERCISE_TYPE } from '../../data/workoutProgram';
@@ -117,6 +117,8 @@ function LoggingCard({ exercise }) {
   const prMap = useMemo(() => buildPRMap(activeSession?.id), [activeSession?.id]);
   const progressionStatus = hasWeight ? checkProgression(exercise, setsLogged, { easyWeek }) : null;
   const allSetsLogged = setsLogged.length >= exercise.sets;
+  // Earned an increase, but there's no heavier weight to hook up (Bowflex rods)
+  const atMax = !!sessionWeight && nextWeight(exercise, sessionWeight) <= sessionWeight;
 
   const handleLog = () => {
     const count = parseInt(input.reps);
@@ -249,7 +251,9 @@ function LoggingCard({ exercise }) {
         <div className="mb-3 p-3 rounded-tile flex items-start gap-2 bg-bench border border-teal">
           <TrendingUp size={16} className="text-teal mt-0.5 flex-shrink-0" />
           <p className="text-sm font-semibold text-chalk">
-            Ready to advance — +{step} lbs will pre-fill next session{exercise.kneeLoad ? ' if knee pain stays at 5/10 or less' : ''}
+            {atMax
+              ? `Top of the range, and already at the ${exercise.maxWeight} lb maximum: no heavier weight to add`
+              : `Ready to advance — +${step} lbs will pre-fill next session${exercise.kneeLoad ? ' if knee pain stays at 5/10 or less' : ''}`}
           </p>
         </div>
       )}
