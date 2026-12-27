@@ -7,7 +7,7 @@ const sets = (...rows) => rows.map(([weight, reps, rir]) => ({ weight, reps, rir
 const standard = { id: 'x', sets: 2, repsMin: 8, repsTarget: 10, type: 'weighted', progression: 'standard', increment: 5 };
 const strict = { id: 's', sets: 2, repsTarget: 8, type: 'weighted', progression: 'strict', increment: 5 };
 
-describe('standard rule: top of the range in total, average RIR 2+', () => {
+describe('standard rule: top of the range in total, average RIR 1+ (cable, barbell, dumbbell)', () => {
   test('advances when every set reaches the top with RIR 2', () => {
     expect(checkProgression(standard, sets([50, 10, 2], [50, 10, 2]))).toBe('advance');
   });
@@ -17,8 +17,11 @@ describe('standard rule: top of the range in total, average RIR 2+', () => {
   test('holds when total reps fall short', () => {
     expect(checkProgression(standard, sets([50, 10, 2], [50, 9, 2]))).toBe(null);
   });
-  test('holds when average RIR is under 2', () => {
-    expect(checkProgression(standard, sets([50, 10, 2], [50, 10, 1]))).toBe(null);
+  test('advances at an average of exactly 1 RIR', () => {
+    expect(checkProgression(standard, sets([50, 10, 1], [50, 10, 1]))).toBe('advance');
+  });
+  test('holds when average RIR is under 1', () => {
+    expect(checkProgression(standard, sets([50, 10, 1], [50, 10, 0]))).toBe(null);
   });
   test('holds until all sets are logged', () => {
     // 25 reps in one set beats the 20-rep total, so only the set count can hold it back
@@ -164,5 +167,36 @@ describe('computeAdvances on the new lifts', () => {
     const wed = WORKOUT_PROGRAM.SHORT_1;
     const hip = ex(wed, 'FB Hip Opener');
     expect(computeAdvances(wed, { sets: { [hip.id]: full(hip, 20) } }, { [hip.id]: 20 })).toEqual({ [hip.id]: 25 });
+  });
+});
+
+describe('RIR needed by equipment, checked against the real program', () => {
+  const all = Object.values(WORKOUT_PROGRAM).flatMap(w => w.supersets.flatMap(ss => ss.exercises));
+  const byName = (name) => all.find(e => e.name === name);
+  const atTop = (e, rir) => Array.from({ length: e.sets }, () => ({ weight: 50, reps: e.repsTarget, rir }));
+
+  test.each([
+    'RDL from the rack',        // barbell, main lift
+    'Incline barbell bench',    // barbell, main lift
+    'Face pull',                // cable
+    'Cable pushdown',           // cable
+    'Hammer curl',              // dumbbell
+    'Dead bug',                 // kettlebells
+  ])('%s advances at 1 RIR', (name) => {
+    const ex = byName(name);
+    expect(checkProgression(ex, atTop(ex, 1))).toBe('advance');
+  });
+
+  test.each([
+    'Bowflex crunch',
+    'Bowflex single-arm row',
+    'Bowflex cable curl',
+    'Bowflex chest fly',
+    'Meadows row',              // landmine
+    'Landmine press, standing', // landmine
+  ])('%s still needs 2 RIR', (name) => {
+    const ex = byName(name);
+    expect(checkProgression(ex, atTop(ex, 1))).toBe(null);
+    expect(checkProgression(ex, atTop(ex, 2))).toBe('advance');
   });
 });

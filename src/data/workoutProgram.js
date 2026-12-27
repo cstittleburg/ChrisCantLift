@@ -21,7 +21,8 @@
 //   increment                   lb added when progression says go up (bar/DB/Bowflex 5; cable and landmine 2.5,
 //                               where the cable is plates on a loading pin, not a weight stack)
 //   maxWeight                   never suggest more than this (Bowflex: 105 lb of rods per side)
-//   equipment                   'bowflex' for Power Rod lifts (see bowflex() below)
+//   equipment                   'bowflex' for Power Rod lifts (see bowflex() below), 'landmine' for
+//                               landmine lifts; both need 2 RIR to advance, everything else 1
 //   progression                 'standard' | 'strict' | 'none' (see src/utils/progression.js)
 //   kneeLoad                    a failed knee check holds back this lift's increase
 //   optional                    skippable; doesn't count against finishing the session
@@ -125,8 +126,8 @@ export const WORKOUT_PROGRAM = {
         repsOnly('pullup-sat', 'Pull-ups', 3, 4, 6),
       ]),
       pair('B', [
-        lift('meadows-row-sat', 'Meadows row', 2, 6, 8, { note: 'each arm', increment: 2.5 }),
-        lift('landmine-press-tue', 'Landmine press, standing', 2, 8, 10, { note: 'each arm', increment: 2.5, cue: 'Up and slightly forward. Stop if the front of the left shoulder pinches.' }),
+        lift('meadows-row-sat', 'Meadows row', 2, 6, 8, { note: 'each arm', equipment: 'landmine', increment: 2.5 }),
+        lift('landmine-press-tue', 'Landmine press, standing', 2, 8, 10, { note: 'each arm', equipment: 'landmine', increment: 2.5, cue: 'Up and slightly forward. Stop if the front of the left shoulder pinches.' }),
       ]),
       pair('C', [
         bowflex('bowflex-single-arm-row-tue', 'Bowflex single-arm row', 2, 8, 10, { note: 'each arm', cue: 'Cross-body from the mid-height pulley; count the rods on the cable you pull.' }),
