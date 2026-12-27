@@ -1,9 +1,12 @@
+// Standard rule: these need 2 reps in reserve on average; every other lift needs 1.
+const NEEDS_2_RIR = ['bowflex', 'landmine'];
+
 /**
  * Progression: when to suggest a heavier weight, and how much heavier.
  *
  * Each program exercise has a `progression` mode (src/data/workoutProgram.js):
  *   'standard' (default) — all sets logged, total reps >= sets × top of the range,
- *                          and average RIR >= 2 (a grind doesn't count)
+ *                          and average RIR >= 1 (Bowflex and landmine lifts: >= 2)
  *   'strict'             — every set reaches the top of the range AND every set has RIR >= 3
  *                          (side bend, Jefferson curl: lifts that should stay easy)
  *   'none'               — never suggests an increase (plate twist)
@@ -43,7 +46,8 @@ export function checkProgression(exercise, setsLogged, { easyWeek = false } = {}
 
   // Must have had sufficient RIR — if it was a grind, don't advance yet
   // (skipped when the exercise doesn't track RIR at all)
-  if (setsWithRIR.length > 0 && avgRIR < 2) return null;
+  const minRIR = NEEDS_2_RIR.includes(exercise.equipment) ? 2 : 1;
+  if (setsWithRIR.length > 0 && avgRIR < minRIR) return null;
 
   const target = exercise.sets * exercise.repsTarget;
   return totalReps >= target ? 'advance' : null;

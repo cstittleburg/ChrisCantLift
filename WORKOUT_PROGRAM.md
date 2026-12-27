@@ -116,7 +116,10 @@ No warm-up box. The FB Hip Opener (2 × 6–8 each side, one dumbbell), then 20�
 
 Checked when a session is finished. If a lift qualifies, its next weight pre-fills next time.
 
-**Standard (most weighted lifts, the new ones included):** all sets logged, total reps ≥ sets × top of the range (e.g. 3 × 10–12 needs 36 reps), and average RIR ≥ 2.
+**Standard (most weighted lifts, the new ones included):** all sets logged, total reps ≥ sets × top of the range (e.g. 3 × 10–12 needs 36 reps), and:
+
+- **Cable, barbell, dumbbell and kettlebell lifts:** average RIR ≥ 1.
+- **Bowflex and landmine lifts:** average RIR ≥ 2.
 
 **Strict (DB side bend, Jefferson curl):** every set reaches the top of the range **and** every set has RIR ≥ 3.
 
