@@ -113,6 +113,14 @@ export function WorkoutProvider({ children }) {
   }, []);
 
   const updateSet = useCallback((exerciseId, setIndex, setData) => {
+    // A correction also fixes the remembered weight, which is always the latest weighted
+    // set of this session (so fixing an earlier set doesn't overwrite a later one).
+    if (!sessionRef.current?.easyWeek) {
+      const corrected = [...(sessionRef.current?.sets?.[exerciseId] || [])];
+      corrected[setIndex] = setData;
+      const latest = corrected.reverse().find(s => s.weight);
+      if (latest) setExerciseWeight(exerciseId, latest.weight);
+    }
     setActiveSession(prev => {
       if (!prev) return prev;
       const sets = { ...prev.sets };
